@@ -20,6 +20,12 @@ Then verify escalation records, advisory cost, latency, and outcomes.
 - ✅ Mocked benchmark: all modes verified, no regressions.
 - ✅ No live API calls were made during Sessions 1–2.
 - ✅ Live campaign (Session 3) **not yet executed**.
+- ⚠️ Session 3 sandbox preflight completed but **live campaign BLOCKED** by
+  Claude Code sandbox environment (denies provider-config reads and live API calls).
+- ✅ `--output` flag added to `scripts/run_live_validation.py` for experiment
+  output isolation (minimal change, matches `run_benchmark.py` pattern).
+- ✅ No actual live experiment records were generated.
+- ✅ No live API calls were made in Session 3.
 
 ## What Sessions 1–2 Changed
 
@@ -28,10 +34,10 @@ Then verify escalation records, advisory cost, latency, and outcomes.
 | `agents/control_loop.py` | Added `escalate_before_completion` param; pre-completion escalation block; `escalated_tool_executed` tracking; `escalated_this_iteration` guard; restored/verified unauthorized-tool check. |
 | `agents/hybrid_agent.py` | Added `escalate_before_completion` param; passed to `ControlLoop`. |
 | `scripts/run_benchmark.py` | `_run_live` gained `escalate_before_completion=False`; passed to `HybridAgent` for Mode C. |
-| `scripts/run_live_validation.py` | Added `--escalate-before-completion` CLI flag. |
+| `scripts/run_live_validation.py` | Added `--escalate-before-completion` CLI flag; added `--output` flag for isolated output directory. |
 | `tests/test_escalation.py` | Added `TestEscalationBeforeCompletion` class (5 new tests). |
-| `docs/IMPLEMENTATION_LOG.md` | Created with Session 1 and Session 2 entries. |
-| `docs/SESSION_HANDOFF.md` | Created and updated with Session 2 audit results. |
+| `docs/IMPLEMENTATION_LOG.md` | Created with Session 1 and Session 2 entries; Session 3 preflight entry added. |
+| `docs/SESSION_HANDOFF.md` | Created and updated with Session 2 audit results; Session 3 status updated. |
 
 ## Baseline Test Results
 
@@ -53,9 +59,10 @@ Then verify escalation records, advisory cost, latency, and outcomes.
 
 ## Known Limitations and Unresolved Issues
 
-- Live escalation behaviour not yet exercised (Session 3 pending).
+- Live escalation behaviour not yet exercised (Session 3 pending; live campaign blocked by sandbox).
 - `consecutive_no_progress` variable in `agents/control_loop.py` is unused (pre-existing warning).
 - Historical docs still contain conflicting test counts (144 vs 201) and FINDINGS.md "14 rows" error.
+- `--output` path on `scripts/run_live_validation.py` added to isolate Session 3 campaign from prior live records.
 
 ## Commands Already Executed
 
@@ -71,10 +78,15 @@ Then verify escalation records, advisory cost, latency, and outcomes.
 
 ## Explicit Next-Session Objective
 
-Run the budgeted live campaign with the opt-in ordering:
+Run the budgeted live campaign with the opt-in ordering in an authorized
+local environment:
+
 ```bash
-python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes
+python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session3_live
 ```
+
+Use `--output experiments/session3_live` to keep Session 3 rows separate from
+prior live campaigns under `experiments/benchmark_results.{csv,jsonl}`.
 Then verify escalation records, advisory cost, latency, and outcomes.
 
 ## Recommended Files for Next Session to Inspect
@@ -131,3 +143,11 @@ No code changes were needed for Session 2 — the implementation was verified as
 ### Ready for Live Campaign
 
 **YES.** The Session 1 implementation is verified correct, safe, and ready for the controlled live experiment. All acceptance criteria met.
+
+## Session 3 Status (Recovery)
+
+- Preflight inspection completed: code, configuration, campaign parameters all verified.
+- Live campaign **BLOCKED** by Claude Code sandbox environment — no live API calls possible from this session.
+- Output isolation prepared: `--output experiments/session3_live` supported on `scripts/run_live_validation.py`.
+- No new live records generated; no live API calls made.
+- Zero actual new live runs; zero new live escalation events.

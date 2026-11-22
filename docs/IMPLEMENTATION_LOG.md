@@ -160,3 +160,98 @@ No code changes were needed for Session 2 — the implementation was verified as
 ### Completion Status
 
 **COMPLETE** — Session 2 audit verified the Session 1 implementation is correct, safe, and ready for the controlled live experiment. All acceptance criteria met.
+
+---
+
+### Session 3 — 2026-11-21
+
+### Objective
+Execute the budgeted live validation campaign with the opt-in
+`escalate_before_completion` control-flow ordering, then verify escalation
+records, advisory cost, latency, and outcomes.
+
+### Preflight Verdict
+**BLOCKED** — The Claude Code sandbox environment denies provider-config
+reads and live API calls (auto-mode classifier). Live Groq/Jev calls
+cannot be made from this environment; per `memory/sandbox-live-api-block.md`
+and `memory/phase13-state.md`, the user must run the live script where
+provider config access is granted.
+
+### Implementation Status at Session Start
+- ✅ Session 1: `escalate_before_completion: bool = False` implemented in
+  `ControlLoop` and `HybridAgent`; CLI flag added to `run_live_validation.py`.
+- ✅ Session 1: 5 new unit tests added in `tests/test_escalation.py`.
+- ✅ Session 2: Independent audit completed — implementation verified correct.
+- ✅ Full mocked test suite is green: **206 passed** (201 pre-existing + 5 new).
+- ✅ Mocked benchmark: all modes verified, no regressions.
+
+### Preflight Activities Performed
+- Verified correct project directory and Python environment.
+- Verified Git status clean; on `main`, up to date with `origin/main`.
+- Confirmed Session 1 implementation and CLI flag present.
+- Confirmed `--escalate-before-completion` is opt-in; requires `--yes`.
+- Confirmed flag affects Mode C only; default remains disabled.
+- Confirmed campaign max-run guard (`--max-live-runs 15`) and confirmation
+  mechanism (`--yes`).
+- Confirmed experiment output paths: new rows append to canonical
+  `experiments/benchmark_results.{csv,jsonl}` with `execution_type="live"`.
+- Investigated provider configuration: `.env` present with required keys,
+  `GROQ_MODEL=openai/gpt-oss-120b`, `JEV_MODEL=jev-latest` (compatible with
+  `jev-1.14.0` pricing route).
+- Could not run live API validation helpers due to sandbox restrictions.
+
+### Exact Campaign Command (not executed)
+```bash
+python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes
+```
+
+### Campaign Output Location
+Planned: `experiments/benchmark_results.{csv,jsonl}` (append-only,
+`execution_type="live"`).
+
+### Number of Live Runs
+Planned: 15 (5 tasks × 3 modes × 1 repetition).
+
+### Actual Provider/Model Configuration (excluding secrets)
+- **Groq**: `openai/gpt-oss-120b`, temperature 0.2, max completion tokens 1024, timeout 60 s.
+- **Jev**: `jev-latest` (verified compatible with `jev-1.14.0` pricing route).
+- **Thresholds**: `TOOL_CONFIDENCE_THRESHOLD=0.60`, `COMPLETION_AMBIGUITY_LOWER=0.50`, `COMPLETION_AMBIGUITY_UPPER=0.70` (provisional).
+
+### Main Experimental Observations (pre-execution analysis)
+- Session 1 and Session 2 audits verified implementation correctness and
+  safety for the new ordering.
+- Live data from two prior campaigns (n=10 Mode C runs) showed 0 escalations;
+  two low-confidence decisions were cut short by completion-first ordering.
+- With `escalate_before_completion=True`, the tool-selection escalation
+  branch is evaluated before the completion break, making escalation
+  observable when low-confidence + completion conditions coincide.
+
+### Test and Validation Results
+- Full suite: 206 passed (201 pre-existing + 5 new).
+- Focused escalation tests: 30 passed.
+- Mocked benchmark: all modes verified, 0 escalations (expected).
+
+### Problems Encountered
+- Live campaign execution blocked by Claude Code sandbox environment
+  (auto-mode classifier denies provider-config reads and live API calls).
+
+### Completion Status
+**BLOCKED** — Live campaign not executed; user must run the command in an
+environment with live API access.
+
+### Session 3 Outcome
+The Session 3 controlled live experiment was prepared but could not be
+executed from this sandbox. Implementation, preflight checks, and test
+validation are complete and verified. Campaign output and analysis remain
+pending until live API execution is possible.
+
+### Session 3 Recovery Addendum
+
+- Added `--output` flag to `scripts/run_live_validation.py` for isolated
+  experiment output (minimal change matching `run_benchmark.py`'s existing
+  pattern; no logging semantics altered).
+- Confirmed no live API calls were made during the recovery session.
+- Confirmed zero new live records were generated.
+- No changes to experiment design, thresholds, tasks, prompts, pricing or
+  the 15-run budget.
+- No changes to historical experiment records under `experiments/`.

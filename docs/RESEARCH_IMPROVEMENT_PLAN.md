@@ -7,7 +7,17 @@ been added to `ControlLoop` and threaded through `HybridAgent`; the CLI flag
 `scripts/run_live_validation.py`; new unit tests cover the required edge
 cases; full mocked suite is green (206 passed). Session 2 audit verified
 the implementation is correct and ready for the controlled live
-experiment (Session 3). The live campaign (Session 3) is the next step.
+experiment (Session 3).
+
+**Session 3 status (recovery):** The live campaign could not be executed
+because the Claude Code sandbox denies provider-config reads and live API
+calls. **No live API calls were made and no new live records were
+generated.** To keep the Session 3 campaign separate from prior live rows,
+a `--output` flag was added to `scripts/run_live_validation.py` (minimal
+change matching `run_benchmark.py`'s existing pattern; no logging semantics
+changed). The live campaign remains **pending** and must be run by the user
+in an authorized local environment:
+`python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session3_live`.
 
 **Purpose:** Give a future session enough verified detail to implement the
 selected task without repeating this investigation.
@@ -581,8 +591,13 @@ Explicitly distinguish: **measured** (live, provider-reported) vs
 - [ ] Mocked confirmation run done in a scratch output dir (no canonical
       pollution).
 - [ ] Live campaign executed within 15-run budget, no retries.
+      — *PENDING.* Session 3 preflight completed but the live campaign was
+      BLOCKED by the Claude Code sandbox (no live API calls possible). No
+      actual new live runs were made. To be executed by the user in an
+      authorized local environment with `--output experiments/session3_live`.
 - [ ] New live rows verified in CSV and JSONL with escalation fields and
       Phase 11 cost fields.
+      — *PENDING.* No new live rows exist yet; requires the live campaign.
 - [ ] Escalation frequency / cost / latency / outcome analysed, measured vs
       estimated clearly separated.
 - [ ] Negative result documented honestly if no escalation fired.

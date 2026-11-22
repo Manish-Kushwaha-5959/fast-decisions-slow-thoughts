@@ -24,6 +24,7 @@ Usage:
     python scripts/run_live_validation.py --yes
     python scripts/run_live_validation.py --tasks 3 --yes
     python scripts/run_live_validation.py --max-live-runs 15 --yes
+    python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session3_live
 """
 
 import argparse
@@ -83,6 +84,13 @@ def main():
         "--quiet", action="store_true",
         help="Suppress per-run progress lines."
     )
+    parser.add_argument(
+        "--output", default=None,
+        help="Directory for benchmark_results.{csv,jsonl}. When set, writes "
+             "to a new isolated directory instead of appending to the "
+             "canonical experiments/ destination. Use to keep the Session 3 "
+             "campaign separate from prior live records."
+    )
     args = parser.parse_args()
 
     if not args.yes:
@@ -123,9 +131,18 @@ def main():
         f"= {total} run(s); budget {args.max_live_runs}."
     )
 
-    # Canonical live destination: the same append-only benchmark files
-    # the campaign runner writes, never the legacy Phase 5/6 files.
-    logger = ExperimentLogger()
+    # Destination: canonical append-only benchmark files, or an
+    # explicitly requested isolated output directory (e.g. for a new
+    # campaign). Never the legacy Phase 5/6 files.
+    if args.output:
+        out_dir = Path(args.output)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        logger = ExperimentLogger(
+            csv_path=out_dir / "benchmark_results.csv",
+            jsonl_path=out_dir / "benchmark_results.jsonl"
+        )
+    else:
+        logger = ExperimentLogger()
     verifier = TaskVerifier()
     calculator = EconomicMetricsCalculator()
 
@@ -236,7 +253,8 @@ def main():
             f"escalations={summary.escalation_count}"
         )
 
-    print("\nRecords appended to experiments/benchmark_results.{csv,jsonl}")
+    dest = args.output if args.output else "experiments/benchmark_results.{csv,jsonl}"
+    print(f"\nRecords written to {dest}")
     print("with execution_type='live'. Estimated cost is an equivalent,")
     print("not billing; actual expenditure is unavailable unless a billing")
     print("source supplies it.")
