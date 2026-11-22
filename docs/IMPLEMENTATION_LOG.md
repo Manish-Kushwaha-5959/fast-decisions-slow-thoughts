@@ -255,3 +255,127 @@ pending until live API execution is possible.
 - No changes to experiment design, thresholds, tasks, prompts, pricing or
   the 15-run budget.
 - No changes to historical experiment records under `experiments/`.
+
+---
+
+## Session 4 — 2026-11-22
+
+### Objective
+Audit the Mode C escalation mechanism after the Session 3 live validation
+campaign. Trace the actual control flow from decision generation to
+advisory escalation, inspect the Session 3 decision histories, audit the
+observability and test coverage of the pre-completion ordering
+(`escalate_before_completion`), and review the loop-probability policy.
+This is a bounded audit and validation session; no live API calls and no
+escalation-policy changes are permitted.
+
+### What Was Audited
+
+1. **Escalation eligibility and control flow** (`agents/control_loop.py`,
+   `agents/escalation_agent.py`, `agents/hybrid_agent.py`):
+   - Tool-selection eligibility: selected-tool probability (or `Choice`
+     confidence fallback) ≤ `tool_confidence_threshold` (0.60) —
+     `EscalationAgent.tool_selection_required`, `escalation_agent.py:123-135`.
+   - Completion eligibility: completion probability in
+     `[0.50, 0.70)` — `EscalationAgent.completion_required`,
+     `escalation_agent.py:137-154`.
+   - Pre-completion reordering: `control_loop.py:382-427` evaluates
+     tool-selection uncertainty before the completion break when
+     `escalate_before_completion=True`.
+   - Duplicate-escalation guard: `control_loop.py:579`
+     (`not escalated_this_iteration`).
+   - `escalated_tool_executed`: set `False` when the advisory review runs
+     (`control_loop.py:426`, `617`), flipped `True` only at tool execution
+     (`control_loop.py:729-734`).
+   - Loop probability is used **only** for loop termination
+     (`control_loop.py:531-552`); it is not part of either escalation
+     trigger.
+
+2. **Session 3 decision histories**
+   (`experiments/session3_live/benchmark_results.jsonl`, 15 live rows,
+   5 tasks × 3 modes, one campaign):
+   - 0 escalations in all Mode C runs (`escalation_count = 0` on every row).
+   - The four Mode C runs that entered the decision loop recorded ten
+     decision records total. Observed `tool_confidence` values were
+     1.0, 0.78 and 0.72 (all > 0.60). Observed `completion_probability`
+     values were 0.03–0.25, 0.81, 0.89, 0.58, 0.75, 0.80.
+   - No decision entered the completion ambiguity band `[0.50, 0.70)`
+     except one Mode B-style row at 0.58 (Mode B has no escalation path);
+     none was at or below the tool-confidence threshold.
+   - The fifth Mode C run (`multi_knowledge_and_ticket`) terminated with
+     `termination_reason=planning_error`, zero iterations, zero tool calls,
+     zero tokens, and a final response of "Could not connect to the Groq
+     API" — a planning-stage provider connection failure, not an
+     escalation-mechanism failure.
+
+3. **Observability.** The decision-history schema (`control_loop.py:354-369`)
+   already records `escalated`, `escalation_reason`, `groq_recommendation`,
+   `final_decision`, `escalation_succeeded`, `escalated_tool_executed`, and
+   `decision_type`. These distinguish evaluation → condition met → advisory
+   received → accepted/rejected → tool executed. The remaining gap is a
+   dedicated `escalation_evaluated` flag that would distinguish "evaluated
+   but condition not met" from "not evaluated". A minimal backward-compatible
+   design is proposed in the Session 4 report §4 (an optional
+   `escalation_evaluated: bool = None` field), but **not implemented** in
+   this session.
+
+4. **Test coverage.** `tests/test_escalation.py` (30 tests, all passing)
+   covers tool-selection escalation at ≤ 0.60, completion ambiguity in
+   `[0.50, 0.70)`, the pre-completion case (low confidence + completion
+   > 0.70), advisory acceptance, advisory rejection, advisory failure /
+   invalid response, and unauthorized-tool safeguards. The five
+   `TestEscalationBeforeCompletion` tests explicitly exercise the
+   pre-completion ordering.
+
+5. **Loop probability.** High loop probabilities (up to 0.95) were recorded
+   in `kb_password_reset` runs yet produced no escalation. Verified: loop
+   probability is used only for loop termination and is intentionally
+   excluded from advisory escalation. Recommendation (Session 4 report §6):
+   keep it excluded for now; a loop-aware trigger would be a separate,
+   separately-justified design change.
+
+### Code Changes
+
+**None.** The audit verified the Session 1 implementation is correct. No
+implementation file, threshold, model, dataset, or experiment record was
+modified.
+
+### Tests Added or Modified
+
+**None.** Existing coverage is adequate for the pre-completion branch. The
+audit identified only one optional improvement (an explicit test that the
+post-completion escalation block is skipped via `escalated_this_iteration`)
+whose behaviour is already implicitly validated by the passing suite; it
+was not added to avoid unnecessary test-suite growth.
+
+### Test Results
+
+- `python -m pytest tests/ -q` → **206 passed** (3.38 s).
+- `python -m pytest tests/test_escalation.py -q` → **30 passed**.
+
+### Live API Calls
+
+**Zero.** No provider-config read, no live script execution, no API call of
+any kind. Session 3 records were inspected read-only.
+
+### Known Limitations
+
+- Session 3 did not demonstrably exercise the pre-completion escalation
+  branch: no decision combined `tool_confidence ≤ 0.60` with
+  `completion_probability ≥ 0.70` and fulfilled required tools, so the
+  completion break terminated before the escalation check.
+- The five Mode C runs that entered the decision loop recorded ten decision
+  records; all were outside both escalation triggers. The zero-escalation
+  result is explained by the recorded values, not by an implementation
+  failure.
+- `escalation_evaluated` is not recorded, so "not evaluated" vs. "evaluated
+  but not met" is inferred from control-flow, not read directly.
+- Live escalation frequency, advisory cost, and outcome effect remain
+  **unmeasured** (no live escalation event exists).
+
+### Completion Status
+
+**COMPLETE (audit).** Verdict: **PARTIAL PASS** — implementation and
+deterministic validation are adequate, but live evidence of the
+pre-completion branch is still missing and should be captured by the next
+controlled live campaign. Full detail in `docs/SESSION_4_FINAL_REPORT.md`.

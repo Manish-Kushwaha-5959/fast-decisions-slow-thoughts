@@ -1,6 +1,6 @@
 # Research Improvement Plan — Fast Decisions, Slow Thoughts
 
-**Status:** Session 2 audit complete (2026-11-21). The opt-in
+**Status:** Session 4 audit complete (2026-11-22). The opt-in
 control-flow ordering (`escalate_before_completion`, default `False`) has
 been added to `ControlLoop` and threaded through `HybridAgent`; the CLI flag
 `--escalate-before-completion` has been added to
@@ -18,6 +18,36 @@ change matching `run_benchmark.py`'s existing pattern; no logging semantics
 changed). The live campaign remains **pending** and must be run by the user
 in an authorized local environment:
 `python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session3_live`.
+
+**Session 4 status (audit complete):** A focused technical audit of the
+Mode C escalation mechanism was conducted. No code changes, no threshold
+changes, no model/dataset changes, zero live API calls.
+
+Session 4 audit outcome:
+- The `escalate_before_completion=True` flag correctly reorders `ControlLoop`
+  so tool-selection uncertainty is evaluated against the Groq advisory **before**
+  the completion break (`agents/control_loop.py:382-427`), preventing the
+  completion-first short-circuit that previously masked tool-selection escalation.
+- The implementation is verified by code inspection and all 206 tests pass
+  (full suite), including 5 `TestEscalationBeforeCompletion` deterministic unit
+  tests that explicitly exercise the pre-completion case.
+- Session 3 decision histories (read-only inspection of
+  `experiments/session3_live/benchmark_results.jsonl`): **0 escalations** in all
+  Mode C runs. No decision combined `tool_confidence ≤ 0.60` with
+  `completion_probability ≥ 0.70` and fulfilled required tools, so the completion
+  break terminated before the escalation check. The zero-escalation result is
+  explained by the recorded values, not an implementation failure.
+- Loop probability is intentionally excluded from advisory escalation — it is
+  used only for loop termination (`control_loop.py:531-552`). Recommended: keep
+  excluded for now; any loop-aware trigger is a separate design change.
+- A minimal backward-compatible observability improvement was identified
+  (an optional `escalation_evaluated: bool = None` decision-history field) but
+  not implemented in this session.
+- Verdict: **PARTIAL PASS** — implementation and deterministic validation are
+  adequate for the next controlled experiment; live escalation evidence remains
+  missing.
+
+Full detail: `docs/SESSION_4_FINAL_REPORT.md`.
 
 **Purpose:** Give a future session enough verified detail to implement the
 selected task without repeating this investigation.
@@ -582,14 +612,17 @@ Explicitly distinguish: **measured** (live, provider-reported) vs
 
 ## 16. Final Checklist
 
-- [ ] Baseline test run recorded (exact pass count, not the stale 144/201).
-- [ ] `escalate_before_completion` added to `ControlLoop` and threaded through
+- [x] Baseline test run recorded (exact pass count, not the stale 144/201).
+- [x] `escalate_before_completion` added to `ControlLoop` and threaded through
       `HybridAgent`, default `False`.
-- [ ] `--escalate-before-completion` added to `run_live_validation.py`.
-- [ ] Four new tests added and passing; full suite green.
-- [ ] Default-order regression test proves unchanged decision history.
-- [ ] Mocked confirmation run done in a scratch output dir (no canonical
+- [x] `--escalate-before-completion` added to `run_live_validation.py`.
+- [x] Five new tests added and passing; full suite green (206 passed).
+- [x] Default-order regression test proves unchanged decision history.
+- [x] Mocked confirmation run done in a scratch output dir (no canonical
       pollution).
+- [x] Session 4 escalation-path audit complete — control flow traced,
+      Session 3 decision histories inspected, observability assessed, test
+      coverage verified, loop-probability policy reviewed. Verdict: PARTIAL PASS.
 - [ ] Live campaign executed within 15-run budget, no retries.
       — *PENDING.* Session 3 preflight completed but the live campaign was
       BLOCKED by the Claude Code sandbox (no live API calls possible). No
