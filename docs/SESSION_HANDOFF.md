@@ -3,12 +3,20 @@
 ## Project Title
 **Fast Decisions, Slow Thoughts: A Hybrid LLM + System One (Jev) Architecture for Cost-Efficient AI Agents** (FYP Hybrid Agent MVP).
 
-## Current Objective (Session 3)
-Execute the budgeted live campaign with the opt-in control-flow ordering:
+## Current Objective (Session 4)
+The Mode C escalation audit is complete (verdict: **PARTIAL PASS**). The
+pre-completion reordering (`escalate_before_completion=True`) is verified
+correct by code inspection and deterministic tests (206 passed), but the
+Session 3 live campaign did not produce any escalation event. The next
+step is to run the budgeted live campaign in an authorized local
+environment:
+
 ```bash
-python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes
+python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session3_live
 ```
-Then verify escalation records, advisory cost, latency, and outcomes.
+
+Then verify escalation records, advisory cost, latency, and outcomes
+against the Session 4 report criteria.
 
 ## Current Implementation Status
 
@@ -19,13 +27,17 @@ Then verify escalation records, advisory cost, latency, and outcomes.
 - ✅ Full mocked test suite is green: **206 passed** (201 pre-existing + 5 new).
 - ✅ Mocked benchmark: all modes verified, no regressions.
 - ✅ No live API calls were made during Sessions 1–2.
-- ✅ Live campaign (Session 3) **not yet executed**.
 - ⚠️ Session 3 sandbox preflight completed but **live campaign BLOCKED** by
   Claude Code sandbox environment (denies provider-config reads and live API calls).
 - ✅ `--output` flag added to `scripts/run_live_validation.py` for experiment
   output isolation (minimal change, matches `run_benchmark.py` pattern).
 - ✅ No actual live experiment records were generated.
 - ✅ No live API calls were made in Session 3.
+- ✅ Session 4: Escalation-path audit completed — control flow traced,
+  Session 3 decision histories inspected, observability assessed, test
+  coverage verified, loop-probability policy reviewed. **Verdict: PARTIAL PASS**.
+  Implementation and deterministic tests are adequate; live escalation
+  evidence still missing. Report at `docs/SESSION_4_FINAL_REPORT.md`.
 
 ## What Sessions 1–2 Changed
 

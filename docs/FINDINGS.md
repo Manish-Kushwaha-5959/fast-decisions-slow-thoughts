@@ -20,10 +20,21 @@ the result is reported as **unavailable** rather than estimated.
 Totals: 120 mocked rows (60 historical + 30 fresh post-Phase 11 + 30
 demo) and **31 live rows** (1 historical + 30 fresh). The 30 fresh live
 rows are two back-to-back 15-run campaigns of the same budgeted script
-(`scripts/run_live_validation.py`, 5 tasks × 3 modes): an earlier one at
-17:46–17:49 (14 rows; its Mode C `multi_knowledge_and_ticket` run is
-absent) and the reported one at 17:52–17:56 (15 rows, matching the
-pasted output). Both are retained; neither is discarded or rewritten.
+(`scripts/run_live_validation.py`, 5 tasks × 3 modes). The first campaign
+(2026-11-16 17:46:30–17:50:17) contains **15 rows**; its Mode C
+`multi_knowledge_and_ticket` run **is present** (run
+`C-multi_knowledge_and_ticket-01-live-171bd8`, timestamp 17:50:17). The
+second campaign (2026-11-16 17:52:53–17:56:42) contains **15 rows**;
+`C-multi_knowledge_and_ticket-01-live-633857` at 17:56:42. Both are
+retained; neither is discarded or rewritten.
+
+**Correction (Session 4 audit, 2026-11-22):** The earlier "14 rows" figure
+and the "Mode C `multi_knowledge_and_ticket` run is absent" claim were
+**incorrect** (verified against the raw JSONL rows themselves). Both
+campaigns contain all five tasks × three modes, for a total of 30 fresh
+live rows. The discrepancy should have been corrected earlier; see
+`docs/REPRODUCIBILITY.md` and `docs/SESSION_4_FINAL_REPORT.md` for the
+authoritative counts.
 
 Historical rows (written before Phase 11 cost tracking) carry no cost
 columns; their cost is **unavailable**, not zero. Every row written by
