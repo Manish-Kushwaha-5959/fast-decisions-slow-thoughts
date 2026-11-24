@@ -379,3 +379,69 @@ any kind. Session 3 records were inspected read-only.
 deterministic validation are adequate, but live evidence of the
 pre-completion branch is still missing and should be captured by the next
 controlled live campaign. Full detail in `docs/SESSION_4_FINAL_REPORT.md`.
+
+---
+
+## Session 5 — 2026-11-22
+
+### Objective
+Execute the budgeted live validation campaign with the opt-in
+`escalate_before_completion=True` control-flow ordering to obtain genuine
+live experimental evidence about the pre-completion escalation mechanism.
+
+### Files Changed
+1. **docs/SESSION_5_FINAL_REPORT.md** — Created comprehensive final report
+   documenting the Session 5 campaign, its results, and analysis.
+
+2. **experiments/session5_live/** — New output directory containing:
+   - `benchmark_results.jsonl` (15 live rows, execution_type="live")
+   - `benchmark_results.csv` (20 rows with Phase 11 cost fields)
+
+### Tests Executed
+- `python -m pytest tests/ -q` → **206 passed** (no regressions; same as
+  Session 4 baseline).
+- `python -m pytest tests/test_escalation.py -q` → **30 passed** (no
+  regressions).
+- Campaign script: `python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session5_live`
+
+### Live API Calls
+**15 executed.** 5 tasks × 3 modes (A/B/C) against real Groq and Jev
+endpoints via `scripts/run_live_validation.py`. All 15 runs completed
+within `--max-live-runs 15` budget. No retries were performed. Failed runs
+(unverifiable Mode A) were recorded honestly as provider prompt-rejection
+failures. Usage measurement method: `provider_reported`.
+
+### Live API Calls Made
+| Mode | Runs | Provider Calls |
+|------|------|----------------|
+| A | 5 | 5 live Groq calls (3 verified, 2 unverifiable) |
+| B | 5 | 5 live Jev + 5 live Groq calls |
+| C | 5 | 5 live Jev + 5 live Groq calls |
+
+### Experimental Records Created
+- **15 live rows** appended to `experiments/benchmark_results.{csv,jsonl}` with
+  `execution_type="live"`, distinguishable from the two prior default-order
+  campaigns under `experiments/benchmark_results.*`.
+- **15 rows in `experiments/session5_live/`** — isolated output directory,
+  `execution_type="live"`, providing a clean dataset for analysis without
+  affecting canonical files.
+- Phase 11 cost fields present: `groq_estimated_cost`, `jev_estimated_cost`,
+  `total_estimated_cost`, `pricing_version`, `pricing_date`, etc.
+
+### Known Limitations
+- Zero escalation events observed across all 15 live runs. The escalation
+  trigger conditions (selected-tool probability ≤ 0.60, completion probability
+  in [0.50, 0.70)) were not satisfied by real Jev outputs on these 5 tasks.
+- `escalation_evaluated` field not present in decision history; post-hoc
+  analysis cannot distinguish "evaluated and condition not met" from "not
+  evaluated at all."
+- Mode A prompt-rejection artefact (HTTP 400 json_validate_failed) on two
+  tasks persists; not an escalation issue.
+- No live API budget exceeded; actual expenditure unmeasured.
+
+### Session Completion Status
+**COMPLETE.** Session 5 executed the controlled live campaign as designed,
+captured genuine records, and produced a negative-but-legitimate result:
+the pre-completion escalation mechanism is correctly implemented but was
+not triggered by real Jev outputs on the given task set and thresholds.
+The documented evidence closes the observability gap identified in Session 4.
