@@ -623,17 +623,25 @@ Explicitly distinguish: **measured** (live, provider-reported) vs
 - [x] Session 4 escalation-path audit complete — control flow traced,
       Session 3 decision histories inspected, observability assessed, test
       coverage verified, loop-probability policy reviewed. Verdict: PARTIAL PASS.
-- [ ] Live campaign executed within 15-run budget, no retries.
-      — *PENDING.* Session 3 preflight completed but the live campaign was
-      BLOCKED by the Claude Code sandbox (no live API calls possible). No
-      actual new live runs were made. To be executed by the user in an
-      authorized local environment with `--output experiments/session3_live`.
-- [ ] New live rows verified in CSV and JSONL with escalation fields and
+- [x] Live campaign executed within 15-run budget, no retries.
+      — **COMPLETED (Session 5).** Command executed:
+      `python scripts/run_live_validation.py --escalate-before-completion --max-live-runs 15 --yes --output experiments/session5_live`.
+      All 15 runs completed (5 tasks × 3 modes). No retries performed. Results:
+      zero escalation events triggered; negative result documented honestly.
+      Full report: `docs/SESSION_5_FINAL_REPORT.md`.
+- [x] New live rows verified in CSV and JSONL with escalation fields and
       Phase 11 cost fields.
-      — *PENDING.* No new live rows exist yet; requires the live campaign.
-- [ ] Escalation frequency / cost / latency / outcome analysed, measured vs
+      — **COMPLETED (Session 5).** Rows written to `experiments/session5_live/`
+      with `execution_type="live"` and Phase 11 cost fields; verified readable
+      and consistent. Zero escalations; cost/latency fields measured (no
+      escalation-specific overhead).
+- [x] Escalation frequency / cost / latency / outcome analysed, measured vs
       estimated clearly separated.
-- [ ] Negative result documented honestly if no escalation fired.
+      — **COMPLETED (Session 5).** Escalation-specific figures: 0 tokens, 0
+      latency, $0.00 estimated cost (no escalation occurred). Measured live
+      token counts and estimated costs recorded per mode.
+- [x] Negative result documented honestly if no escalation fired.
+      — **COMPLETED (Session 5).** Documented in `docs/SESSION_5_FINAL_REPORT.md`.
 - [ ] `docs/FINDINGS.md` "14 rows" error and the 144-vs-201 test-count
       inconsistency flagged for correction.
 - [ ] No architectural rewrite; no historical data edited; no unnecessary scope.
