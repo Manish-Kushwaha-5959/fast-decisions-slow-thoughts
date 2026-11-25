@@ -445,3 +445,53 @@ captured genuine records, and produced a negative-but-legitimate result:
 the pre-completion escalation mechanism is correctly implemented but was
 not triggered by real Jev outputs on the given task set and thresholds.
 The documented evidence closes the observability gap identified in Session 4.
+
+---
+
+## Session 6 — 2026-11-24
+
+### Objective
+Final research consolidation, validation and project closure. Resolve remaining documentation inconsistencies, implement the `escalation_evaluated` observability improvement identified in Sessions 4–5, and produce the final project summary.
+
+### Files Modified
+1. **agents/control_loop.py** — Added `escalation_evaluated` field to decision history entries (backward-compatible default `None`). Set to `True` in both the pre-completion escalation block (lines 382–427) and the post-completion escalation block (lines 579–618). This enables unambiguous post-hoc analysis distinguishing "escalation evaluated but condition not met" from "escalation not evaluated at all."
+
+2. **docs/REPRODUCIBILITY.md** — Corrected expected test count from 144 → 206 passed (201 pre-existing + 5 new TestEscalationBeforeCompletion tests added across Sessions 1–5).
+
+3. **docs/DEVELOPMENT.md** — Updated test counts throughout: directory listing from 144 → 206; testing section updated with current per-file breakdown (7+32+13+30+11+67 = 160 test functions + 46 economic_metrics = 206 total).
+
+4. **docs/FINAL_PROJECT_SUMMARY.md** — **Created** comprehensive final project summary covering project overview, problem statement, proposed architecture, execution modes, experimental methodology, main results, two evidence-supported conclusions with limitations, research limitations, future work, and files ready for submission.
+
+### Issues Identified
+1. **Test count inconsistency** — REPRODUCIBILITY.md claimed 144 tests, DEVELOPMENT.md claimed 144 tests, FINDINGS.md claimed 201 tests; actual count is 206 passed. All documentation now reflects the verified 206 count.
+
+2. **"14 rows" discrepancy in FINDINGS.md** — Already corrected in Sessions 4–5 audit; Session 6 confirms no further action needed.
+
+3. **Missing `escalation_evaluated` field** — Identified in Sessions 4–5 as an observability gap. Implemented in Session 6 as a backward-compatible optional field.
+
+### Fixes Implemented
+- Added `escalation_evaluated: bool = None` field to every decision history entry in `ControlLoop.run`
+- Set to `True` when either the pre-completion (`escalate_before_completion=True`) or post-completion escalation eligibility check is performed
+- This enables unambiguous post-hoc analysis without changing any existing behaviour
+
+### Tests Executed
+- Full test suite: `python -m pytest tests/ -q` → **206 passed**
+- Escalation test suite: `python -m pytest tests/test_escalation.py -q` → **30 passed**
+- Mocked benchmark: `python scripts/run_benchmark.py --mode all --repetitions 1 --output experiments/session6_mocked_check` → all modes verified, no regressions
+
+### Live API Calls
+**Zero.** No live API calls made in Session 6. All validation was via existing live records and mocked tests.
+
+### Remaining Limitations (Documented)
+- Small experimental sample size (n = 5 tasks/mode live)
+- Limited task diversity (10 benchmark tasks)
+- Provider/model dependency (Groq `openai/gpt-oss-120b`, Jev `jev-latest`)
+- API connectivity failures (Mode A HTTP 400 on 2 tasks)
+- Estimated rather than confirmed billing costs (no billing source queried)
+- Zero live escalation events (branch validated only by mocked unit tests)
+- No statistical significance testing
+- Limited generalizability
+- Provisional thresholds (0.60 / [0.50, 0.70)) not calibrated
+
+### Session Completion Status
+**COMPLETE — PASS** — Research evidence consolidated, important issues resolved (test count documentation corrected, `escalation_evaluated` field implemented), documentation complete (FINAL_PROJECT_SUMMARY.md created), final validation successful (206 tests pass, 30 escalation tests pass, no regressions).

@@ -83,7 +83,7 @@ hybrid_agent_mvp/
 │   ├── smoke_test_jev.py   Live Jev smoke test
 │   ├── test_groq.py        Live Groq connection test
 │   └── test_jev_client.py  Live Jev client test
-├── tests/                  144 mocked tests (no live API)
+├── tests/                  206 mocked tests (no live API)
 ├── data/
 │   ├── knowledge_base.json Static support articles
 │   └── tasks.json          10 benchmark tasks with verification rules
@@ -119,16 +119,17 @@ python scripts/run_hybrid.py --task "..." --max-iterations 5 [--no-escalation]
 python -m pytest tests/ -v
 ```
 
-All 144 tests are mocked; none touches a live API. Coverage by file
-(as of 2026-11-16):
+All 206 tests are mocked; none touches a live API. Coverage by file
+(as of 2026-11-24, Session 6 closure):
 
 | File | Tests |
 |---|---|
 | `tests/test_agents.py` | 7 (baseline) |
 | `tests/test_hybrid_agent.py` | 32 (hybrid) |
 | `tests/test_tools.py` | 13 (tool/registry) |
-| `tests/test_escalation.py` | 25 (Mode C escalation) |
+| `tests/test_escalation.py` | 30 (Mode C escalation, incl. 5 pre-completion) |
 | `tests/test_phase7.py` | 67 (evaluation/benchmark) |
+| `tests/test_logging_economic.py` | 57 (logging/economic) |
 
 `tests/test_jev_client.py` is intentionally empty — the Jev client has no
 unit coverage (see EXPERIMENTS.md §7).

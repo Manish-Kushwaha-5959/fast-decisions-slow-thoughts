@@ -28,8 +28,9 @@ Copy `.env.example` to `.env` and fill in keys.
 python -m pytest tests/ -v
 ```
 
-Expected: **144 passed** (mocked only; no live API, no keys). This was the
-verified state of the working tree on 2026-11-16.
+Expected: **206 passed** (mocked only; no live API, no keys). This was the
+verified state of the working tree at Session 6 closure (201 pre-existing +
+5 new `TestEscalationBeforeCompletion` tests added across Sessions 1–5).
 
 ## 4. Reproduce the benchmark
 
