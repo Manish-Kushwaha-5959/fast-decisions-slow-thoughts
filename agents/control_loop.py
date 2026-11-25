@@ -365,7 +365,12 @@ class ControlLoop:
                 # tool-selection escalation happened; False means the
                 # advisory review ran but the loop terminated before the
                 # recommended tool was executed (advisory-and-unused).
-                "escalated_tool_executed": None
+                "escalated_tool_executed": None,
+                # Whether the escalation eligibility check was performed
+                # this iteration. True = evaluated (pre-completion or post-completion
+                # block entered); False/None = not evaluated. Added in Session 6
+                # for unambiguous post-hoc analysis.
+                "escalation_evaluated": None
             })
 
             # The tool Jev selected, possibly replaced by an advisory
@@ -383,6 +388,9 @@ class ControlLoop:
                 self.escalate_before_completion
                 and self.escalation_agent is not None
             ):
+                # Record that the eligibility check was performed this
+                # iteration, regardless of whether the condition was met.
+                result.decision_history[-1]["escalation_evaluated"] = True
                 should_escalate_tool, _ = (
                     self.escalation_agent.tool_selection_required(decision)
                 )
@@ -577,6 +585,9 @@ class ControlLoop:
             # to Jev's authorised selection. Skip if we already did
             # a pre-completion escalation this iteration.
             if self.escalation_agent is not None and not escalated_this_iteration:
+                # Record that the eligibility check was performed this
+                # iteration, regardless of whether the condition was met.
+                result.decision_history[-1]["escalation_evaluated"] = True
                 should_escalate, _ = (
                     self.escalation_agent.tool_selection_required(
                         decision
