@@ -12,3 +12,10 @@ __pycache__/
 export_*.py
 PROJECT_CONTEXT.txt
 SELECTED_CODE_CONTEXT.txt
+
+# Frontend build artifacts
+frontend/dist/
+frontend/node_modules/
+
+# Frontend env (local only; not committed)
+frontend/.env
