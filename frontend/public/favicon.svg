@@ -1,0 +1,8 @@
+# Favicon for Fast Decisions, Slow Thoughts
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="currentColor">
+  <rect width="32" height="32" fill="#0a0a20" />
+  <path d="M8 24V8h10v2.5h-7.5v5h6.5v2.5h-6.5v6z" fill="#8b5cf6" />
+</svg>
+```
