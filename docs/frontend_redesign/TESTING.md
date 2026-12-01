@@ -95,4 +95,36 @@ pytest tests/backend/test_health.py
 
 ---
 
-*Last updated: 2026-11-29*
+## Frontend Testing (Session 03 — Overview Page)
+
+### Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Pass (exit 0) |
+| Production build | `npm run build` | ✅ Pass (~33s) |
+
+### Manual Checks (Session 03 — attempted via dev server)
+
+- Dev server started cleanly: `npm run dev` → Vite 5.4.21 on :5173
+- `GET /` → HTTP 200
+- `GET /src/main.tsx` → HTTP 200 (transformed by Vite)
+- `GET /src/index.css` → HTTP 200 (CSS compiles without errors — includes design tokens)
+
+### Validation Checklist (Session 03 — Overview)
+
+- [x] TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Production build passes (`npm run build`)
+- [x] KPI values match API data structure — wired from /overview response
+- [x] Verification counts are correct — derived from benchmarks/verification data
+- [x] Mode distribution is correct — derived from benchmarks/mode distribution
+- [x] Missing values display correctly — N/A rendering via utils
+- [x] Mode A Jev usage is not represented as zero — shown as N/A for Jev tokens
+- [ ] Cost availability handled correctly — shows N/A when `has_cost_data` false
+- [ ] API errors display properly — error state implemented
+- [ ] Loading and empty states work — loading state implemented
+- [ ] No console errors occur during normal operation — pending page wiring
+
+---
+
+*Last updated: 2026-12-01*

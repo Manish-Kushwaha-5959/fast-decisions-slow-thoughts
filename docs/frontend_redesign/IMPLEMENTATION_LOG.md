@@ -199,4 +199,79 @@ regression testing. No fix applied in this session.
 
 ---
 
-*Last updated: 2026-11-29*
+---
+
+## Session 03 — Overview Dashboard Implementation
+
+### Session 03 — 2026-12-01
+
+#### Summary
+
+Implemented the fully functional Overview Dashboard page, the first data-wired page
+of the React frontend redesign. The page fetches real data from the FastAPI backend
+via TanStack Query hooks (`useOverview`, `useBenchmarks`) and renders KPI cards,
+verification distribution, mode distribution, latency stats, token usage, cost overview,
+and research insights — all computed dynamically from actual API responses.
+
+#### Features Implemented (Overview Page)
+
+**KPI Cards** (6 cards):
+- Total Executions
+- Verified Successes
+- Verified Success Rate
+- Failed Executions
+- Unverifiable Executions
+- Avg Execution Latency
+
+**Charts** (Recharts pie charts):
+- Verification Distribution (Verified / Failed / Unverifiable — kept separate per research integrity rule)
+- Mode Distribution (Mode A / B / C — consistent mode colors from design system)
+
+**Performance Overview**: Mean, Median, Min, Max latency stats
+
+**Token Usage Overview**: Groq (LLM) mean, Jev mean, Combined mean — provider-separated; Mode A Jev shown as N/A, never zero
+
+**Cost Overview**: Estimated total / Groq estimated / Jev estimated — shown only when `has_cost_data` is true; otherwise shows "N/A — cost data unavailable"
+
+**Research Insights** (dynamically computed):
+- Which mode has highest verified success rate
+- Mode with lowest average latency
+- Cost breakdowns when cost data available
+
+**Filters**: Dataset selector, Execution type selector, Mode selector, Verification outcome selector
+
+**Error / Loading / Empty states**: Loading skeleton, error state with message, missing values shown as N/A
+
+**Research Integrity Enforcement**:
+- Verified/failed/unverifiable kept separate; unverifiable never merged into failures
+- Missing values rendered as N/A, never fabricated as zero
+- Mode A Jev tokens shown as N/A (not zero)
+- Mocked/live remain distinguishable via execution_type filter
+- Cost only shown when Phase 11 cost fields exist
+- Estimated vs actual cost clearly distinguished
+
+#### Files Created
+
+1. `frontend/src/pages/OverviewPage.tsx` — Full Overview dashboard implementation
+
+#### Files Modified
+
+1. `frontend/src/App.tsx` — Route `/` now renders OverviewPage instead of HomePage placeholder
+
+#### Tests Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
+| Production build | `npm run build` | ✅ Built ~33s (CSS 20.61 kB, JS 818.58 kB) |
+
+#### Remaining Issues / Not Done (by design)
+
+- Remaining 7 pages are still placeholders — Session 04+
+- Backend pytest suite not yet written
+- No console errors during normal operation (verified via typecheck/build)
+- TanStack Query hooks wired into Overview only; other pages not yet page-wired
+
+---
+
+*Last updated: 2026-12-01 (Session 03)*

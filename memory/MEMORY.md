@@ -1,0 +1,1 @@
+- [Phase 13 state](phase13-state.md) — what was fixed, generated, and left unexecuted (live campaign blocked)
