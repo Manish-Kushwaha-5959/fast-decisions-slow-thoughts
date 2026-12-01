@@ -286,10 +286,25 @@ All under `frontend/` and `docs/frontend_redesign/` as listed above.
 
 ---
 
-## Session 03 Handoff
+## Session 04 Handoff
 
-Expected tasks (to be done in the next Claude CLI session):
-- Build Overview page with KPI cards wired from `/api/v1/overview`
-- Wire TanStack Query data into remaining pages
-- Plan and begin dependency upgrades for audit findings (controlled, non-breaking)
-- Add basic data tables / charts where needed
+**Expected Session**: Session 04 — Benchmark & Performance Analytics
+
+The Overview dashboard is now complete and data-wired. The next session should
+focus on the remaining pages. Suggested priority:
+
+1. **Benchmark Analytics Page** — Record listings with filtering (mode, execution_type, task_id, verification_outcome, dataset)
+2. **Mode Comparison Page** — Compare A/B/C with success rates, latency, token consumption, escalation counts, cost
+3. **Execution Explorer Page** — Searchable execution records table with detail panel on row click
+4. **Escalation Analysis Page** — Escalation counts, tool-selection vs completion breakdown, success rate after escalation
+5. **Cost Analysis Page** — Per-mode cost summary with estimated/actual costs, cost share breakdown
+6. **Experiment History Page** — Append-only recorded experiments with filtering
+7. **Architecture Page** — Static architecture diagram, mode descriptions
+
+All TanStack Query hooks (`useBenchmarks`, `useBenchmarksSummary`, `useModeComparison`, `useExecutions`, `useEscalationsSummary`, `useExperiments`) are available and ready to be wired.
+
+Backend remains unchanged and functional (9 endpoints on port 8000).
+
+---
+
+*Last updated: 2026-12-01 (Session 03)*

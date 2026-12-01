@@ -1,49 +1,45 @@
 # Project Status — Fast Decisions, Slow Thoughts (FYP)
 
-## Current Phase: Session 02 — React Frontend Foundation & Design System
+## Current Phase: Session 03 — Overview Dashboard Implementation
 
-**Status**: Technically Complete (foundation only)
-**Last updated**: 2026-11-29
+**Status**: Technically Complete
+**Last updated**: 2026-12-01
 
 ### Overall Completion
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Documentation system (`docs/frontend_redesign/`) | ✅ Complete | 9 files, updated Session 02 |
-| FastAPI backend (`app/api/`) | ✅ Complete | 9 endpoints implemented & TestClient-verified |
+| Documentation system (`docs/frontend_redesign/`) | ✅ Complete | 9 files |
+| FastAPI backend (`app/api/`) | ✅ Complete | 9 endpoints implemented |
 | Data loading service | ✅ Complete | CSV/JSONL readers + normalization |
 | Pydantic schemas | ✅ Complete | Response models for all endpoints |
-| Backend pytest suite (`app/api/tests/`) | ⬜ Not written | Session 03 backlog |
+| Backend pytest suite (`app/api/tests/`) | ⬜ Not written | Session 03+ backlog |
 | React frontend scaffold (`frontend/`) | ✅ Complete | Vite + TS + Tailwind foundation |
 | Design system (tokens, theme, layout) | ✅ Complete | Sidebar, header, 8 routes |
-| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks exist; not yet page-wired |
-| Page implementations | ⬜ Placeholders | All 8 routes render placeholders |
-| Charts / Recharts integration | ⬜ Not started | Session 03+ |
+| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview page |
+| Page implementations | ✅ Overview complete | Overview page fully wired; remaining 7 routes still placeholders |
+| Charts / Recharts integration | ✅ Overview only | Pie charts for verification + mode distribution |
 
-### Session 02 Verification (actually executed)
+### Session 03 Verification (actually executed)
 
 | Check | Command | Result |
 |-------|---------|--------|
 | TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ✅ Built ~17.7s (CSS 20.05 kB, JS 353.92 kB) |
-| Dev server | `npm run dev` | ✅ Vite 5.4.21 on :5173 |
-| CSS compile | `curl /src/index.css` | ✅ HTTP 200, tokens present |
-| Routes | HashRouter (8 routes) | ✅ Defined; render placeholders |
+| Production build | `npm run build` | ✅ Built ~33s (CSS 20.61 kB, JS 818.58 kB) |
 
-### Session 02 Errors Fixed
+### Session 03 Files Created/Modified
 
-1. **Tailwind `border-border-primary` not found** → restructured `tailwind.config.ts`
-   nested colour groups (`border.primary`, `surface.*`, `text.*`, `navy.*`).
-2. **TS5103 invalid `--ignoreDeprecations`** → removed the flag and the deprecated
-   `baseUrl`; added required `jsx: "react-jsx"` (installed TypeScript 5.9.3).
+**Files Created:**
+- `frontend/src/pages/OverviewPage.tsx` — Fully functional Overview dashboard
 
-### Repository State
+**Files Modified:**
+- `frontend/src/App.tsx` — Route `/` now renders OverviewPage instead of HomePage placeholder
+- `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status
+- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 03 report
+- `docs/frontend_redesign/TESTING.md` — Added Overview page test results
+- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 03 handoff for Session 04
 
-- **Branch**: main
-- **New this session**: `frontend/` (scaffold), updated `docs/frontend_redesign/*`
-- **Frozen/untouched**: `agents/`, `evaluation/`, `experiments/`, `app.py`, `scripts/`
-
-### Dataset Status (Verified — unchanged from Session 01)
+### Dataset Status (Verified — unchanged)
 
 | Dataset | Path | Rows | Fields | Cost Fields | Execution Types |
 |---------|------|------|--------|-------------|-----------------|
