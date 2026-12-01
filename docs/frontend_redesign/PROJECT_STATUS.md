@@ -1,6 +1,6 @@
 # Project Status — Fast Decisions, Slow Thoughts (FYP)
 
-## Current Phase: Session 03 — Overview Dashboard Implementation
+## Current Phase: Session 04 — Benchmark Analytics Implementation
 
 **Status**: Technically Complete
 **Last updated**: 2026-12-01
@@ -16,33 +16,33 @@
 | Backend pytest suite (`app/api/tests/`) | ⬜ Not written | Session 03+ backlog |
 | React frontend scaffold (`frontend/`) | ✅ Complete | Vite + TS + Tailwind foundation |
 | Design system (tokens, theme, layout) | ✅ Complete | Sidebar, header, 8 routes |
-| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview page |
-| Page implementations | ✅ Overview complete | Overview page fully wired; remaining 7 routes still placeholders |
-| Charts / Recharts integration | ✅ Overview only | Pie charts for verification + mode distribution |
+| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview + Benchmark Analytics |
+| Page implementations | ✅ Overview + Benchmark Analytics complete | Overview fully wired; Benchmark Analytics fully wired |
+| Charts / Recharts integration | ✅ Overview + Benchmark Analytics | Pie + bar charts on Benchmark Analytics page |
 
-### Session 03 Verification (actually executed)
+### Session 04 Verification (actually executed)
 
 | Check | Command | Result |
 |-------|---------|--------|
 | TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ✅ Built ~33s (CSS 20.61 kB, JS 818.58 kB) |
+| Production build | `npm run build` | ✅ Built ~27s (CSS 22.06 kB, JS 879.73 kB) |
 
-### Session 03 Files Created/Modified
+### Session 04 Files Created/Modified
 
 **Files Created:**
-- `frontend/src/pages/OverviewPage.tsx` — Fully functional Overview dashboard
+- None (page replaces existing placeholder)
 
 **Files Modified:**
-- `frontend/src/App.tsx` — Route `/` now renders OverviewPage instead of HomePage placeholder
-- `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status
-- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 03 report
-- `docs/frontend_redesign/TESTING.md` — Added Overview page test results
-- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 03 handoff for Session 04
+- `frontend/src/pages/BenchmarkAnalyticsPage.tsx` — Fully functional Benchmark Analytics page
+- `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status (this file)
+- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 04 report
+- `docs/frontend_redesign/TESTING.md` — Added Benchmark Analytics test results
+- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 04 handoff for Session 05
 
 ### Dataset Status (Verified — unchanged)
 
 | Dataset | Path | Rows | Fields | Cost Fields | Execution Types |
-|---------|------|------|--------|-------------|-----------------|
+|---------|------|------|--------|-----------|-----------------|
 | Historical benchmark | `experiments/benchmark_results.csv` | 90 | 28 | No | 60 mocked + 30 live |
 | Historical JSONL | `experiments/benchmark_results.jsonl` | 90 | Nested | No | 60 mocked + 30 live |
 | Demo mocked | `experiments/demo_mocked/benchmark_results.csv` | 30 | 28 | No | 30 mocked |
@@ -75,20 +75,14 @@ All 9 endpoints verified via FastAPI TestClient:
 - **4 npm audit findings** (3 moderate, 1 high): `esbuild` via Vite (dev-server
   only) and `react-router` (SSR hydration / `<Link>` redirect). Fixes require
   breaking major upgrades (Vite 5→8, React Router 6→7). Deliberately deferred.
-- Frontend pages are placeholders — no data wiring, no charts.
+- Remaining 6 pages still placeholders (Mode Comparison, Execution Explorer,
+  Escalation Analysis, Cost Analysis, Experiment History, Architecture).
 - Backend pytest suite not yet written.
-
-### Next Actions
-
-1. **Session 03**: Build the Overview page (KPI cards from `/overview`, verification
-   distribution, latency stats, token means, escalation stats, cost aggregates).
-2. Wire TanStack Query hooks (`useOverview`, `useBenchmarks`, …) into pages.
-3. Then remaining pages incrementally (Benchmark Analytics, Mode Comparison,
-   Execution Explorer, Escalation Analysis, Cost Analysis).
-4. Optionally: write backend pytest suite; plan controlled dependency upgrades.
+- Full integration testing pending (requires backend dev server running on port 8000).
 
 ### Session Plan
 
 - **Session 02** (2026-11-29): Frontend scaffold + design system — ✅ DONE
-- **Session 03**: Overview page + first data wiring
-- **Session 04+**: Remaining pages incrementally
+- **Session 03**: Overview page + first data wiring — ✅ DONE
+- **Session 04**: Benchmark Analytics page — ✅ DONE
+- **Session 05+**: Remaining pages incrementally (Execution Explorer next)

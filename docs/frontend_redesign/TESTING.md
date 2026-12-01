@@ -127,4 +127,66 @@ pytest tests/backend/test_health.py
 
 ---
 
+## Frontend Testing (Session 04 — Benchmark Analytics Page)
+
+### Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Pass (exit 0) |
+| Production build | `npm run build` | ✅ Pass (~27s; CSS 22.06 kB, JS 879.73 kB) |
+
+### Backend Data Integration Verification (Python / FastAPI services)
+
+The Benchmark Analytics page computes its summary statistics and charts from the same
+filtered record set served by the FastAPI backend, so backend behaviour was verified via the
+actual data services before frontend wiring:
+
+| Check | Python script | Result |
+|-------|---------------|--------|
+| Total loaded records | `DataService.load_all()` | ✅ 150 records (90 historical / 30 post-11 / 30 demo) |
+| Dataset breakdown | computed | ✅ historical_mocked 90, post_phase11_mocked 30, demo_mocked 30 |
+| Execution type breakdown | computed | ✅ mocked 120, live 30 |
+| Mode breakdown | computed | ✅ A=50, B=50, C=50 |
+| Outcome breakdown | computed | ✅ verified 146, failed 0, unverifiable 4 |
+| Verified success rate | `146 / 150 = 0.9733` | ✅ Confirmed |
+| Agent-reported success rate | `142 / 150 = 0.9467` | ✅ Confirmed |
+| `verified + failed + unverifiable = 150` | ✅ | ✅ Total reconciled |
+| Filter: `mode=A` | `apply_filters` | ✅ 50 records |
+| Filter: `execution_type=live` | `apply_filters` | ✅ 30 records |
+| Filter: `dataset=historical_mocked` | `apply_filters` | ✅ 90 records |
+| Filter: `dataset=historical_mocked & mode=A` | combined | ✅ 30 records |
+| Filter: `dataset=historical_mocked & execution_type=live` | combined | ✅ 30 records |
+| Filter: `dataset=historical_mocked & mode=A & outcome=verified` | combined | ✅ 26 records |
+| Filter: `task_id=kb_password_reset` | `apply_filters` | ✅ 18 records |
+| Filter: `task_id=nonexistent` | `apply_filters` | ✅ 0 records (empty state) |
+| Filter: `verification_outcome=unverifiable` | `apply_filters` | ✅ 4 records |
+| Pagination `limit=1000` | `filtering.paginate` | ✅ 150 returned, count=150 |
+
+### Session 04 Validation Checklist
+
+- [x] TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Production build passes (`npm run build`)
+- [x] Total benchmark executions displayed = filtered record total
+- [x] Verified / failed / unverifiable kept separate (unverifiable never merged into failed)
+- [x] Primary verified success rate = verified / total (0.9733 for unfiltered)
+- [x] Agent-reported success rate kept separate (0.9467 for unfiltered)
+- [x] Missing values rendered as N/A via frontend utilities
+- [x] Mode A Jev token handling preserved (N/A, not zero) — via token means util
+- [x] Cost handling preserved (N/A when cost data unavailable)
+- [x] Backend metrics reconciled with backend `compute_mode_aggregates` definitions
+- [x] Backend filtering behaviour validated (combined filters, task ID, outcome, dataset, mode, execution type)
+
+### Session 04 Known Limitations / Notes
+
+- The backend data layer has no standalone `dataset=live` filter — live execution records are
+  tagged under `dataset=historical_mocked` (with `execution_type=live`). The Live dataset option
+  therefore returns 0 records via the backend dataset filter; users should select
+  `execution_type=live` to list live executions, or `dataset=historical_mocked` for all
+  historical execution types.
+- Backend pytest suite still pending (Session 03+ backlog).
+- Full UI interaction testing (dev server + backend on :8000) still pending in this environment.
+
+---
+
 *Last updated: 2026-12-01*

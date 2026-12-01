@@ -1,1 +1,2 @@
 - [Phase 13 state](phase13-state.md) — what was fixed, generated, and left unexecuted (live campaign blocked)
+- [Phase 14 state](phase14-state.md) — Session 04 Benchmark Analytics complete; verified metrics and tests
