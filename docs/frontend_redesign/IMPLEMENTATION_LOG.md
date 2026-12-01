@@ -275,3 +275,95 @@ and research insights — all computed dynamically from actual API responses.
 ---
 
 *Last updated: 2026-12-01 (Session 03)*
+
+---
+
+## Session 04 — Benchmark Analytics Implementation
+
+### Session 04 — 2026-12-01
+
+#### Summary
+
+Implemented a fully functional, data-driven Benchmark Analytics page replacing the
+existing placeholder. The page fetches real benchmark records from the FastAPI backend
+(`/api/v1/benchmarks`) plus experiment metadata (`/api/v1/experiments`) and renders:
+
+- Six summary KPI cards (total, verified, failed, unverifiable, verified success rate,
+  agent-reported success rate) — computed from the same filtered record set so every
+  active filter (including task category) stays consistent.
+- A professional, searchable, multi-column sortable records table with pagination and
+  page-size selection.
+- Three visual analytics charts (verification distribution pie, executions-by-mode bar,
+  verified success rate by mode bar).
+- Server-side filters (dataset, execution type, mode, verification outcome, task ID)
+  plus a client-side task-category refinement and free-text search.
+- Loading, error, and empty ("no records match") states with a clear-all-filters action.
+
+Research integrity (verified/failed/unverifiable kept separate, agent-reported success
+labelled separately, Mode A Jev tokens N/A, missing values N/A, mocked/live distinguishable)
+is enforced throughout.
+
+#### Features Implemented (Benchmark Analytics Page)
+
+**A. Benchmark summary** — Total executions, verified, failed, unverifiable counts;
+verified success rate (verified / total, primary metric); agent-reported success rate
+(separate, comparison-only). Values recomputed from the filtered record set, matching the
+backend `compute_mode_aggregates` metric definitions.
+
+**B. Records table** — Run ID, Task ID, Mode, Execution type, Verification outcome,
+Agent-reported success, Iterations, Tool calls, Total latency, Combined tokens, Estimated
+cost, Dataset. Fields follow the actual `BenchmarkRecord` API schema; no unsupported fields
+invented.
+
+**C. Filtering** — Dataset (All / Historical Mocked / Post-Phase 11 Mocked / Demo Mocked /
+Live), Execution type (All / Mocked / Live), Mode (All / A / B / C), Verification outcome
+(All / Verified / Failed / Unverifiable), Task ID (text), Task category (from task
+definitions). All combine; clear-all action resets every filter plus search/sort/page.
+
+**D. Search & pagination** — Free-text search across run ID and task ID; click-to-sort on
+every column (asc/desc toggle, nulls last); page-size selector (10 / 25 / 50 / 100); Prev /
+Next paging with "Showing X–Y of Z" and "Page N of M"; empty state when no records match.
+
+**E. Visual analytics** — Verification outcome distribution (donut), executions by mode
+(bar), verified success rate by mode (bar, % axis). Empty modes are omitted from the rate
+chart rather than shown as 0% to avoid implying a false success rate.
+
+**F. Navigation** — The existing sidebar "Benchmark Analytics" item already routes to
+`/benchmark-analytics`, which now renders this page.
+
+#### Files Created
+
+- None (replaced the existing `BenchmarkAnalyticsPage` placeholder).
+
+#### Files Modified
+
+1. `frontend/src/pages/BenchmarkAnalyticsPage.tsx` — Full Benchmark Analytics implementation
+2. `docs/frontend_redesign/PROJECT_STATUS.md` — Status + Session 04 verification
+3. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — This Session 04 report
+4. `docs/frontend_redesign/TESTING.md` — Session 04 test results
+5. `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 04 handoff for Session 05
+
+#### API Endpoints Used
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /api/v1/benchmarks` | Records list (server-side filtered; used for table, charts, KPI) |
+| `GET /api/v1/experiments` | Task definitions (task_id → category) and dataset metadata |
+| `GET /api/v1/overview` | (Overview page only — not used here) |
+
+#### Tests Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
+| Production build | `npm run build` | ✅ Built ~27s (CSS 22.06 kB, JS 879.73 kB) |
+
+Full functional/integration results are documented in `TESTING.md` (Session 04 section).
+
+#### Known Issues / Not Done (by design)
+
+- The remaining 6 pages are still placeholders — Session 05+.
+- Backend pytest suite not yet written.
+- Full end-to-end interaction testing requires the backend running on port 8000.
+
+*Last updated: 2026-12-01 (Session 04)*
