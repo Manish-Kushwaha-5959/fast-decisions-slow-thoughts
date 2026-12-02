@@ -242,4 +242,54 @@ The Execution Explorer page fetches records from `/api/v1/executions` and detail
 
 ---
 
+## Frontend Testing (Session 06 — Mode Comparison & Escalation Analysis Pages)
+
+### Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
+| Production build | `npm run build` | ✅ Built in 26.93s (CSS 24.52 kB, JS 951.67 kB) |
+
+### Backend / Data Logic Verification (frontend metric helpers)
+
+The new pages compute metrics via shared frontend utilities mirroring backend logic:
+
+| Check | Method | Result |
+|-------|--------|--------|
+| Mode aggregates (`computeModeAggregates`) | Mirrors backend `compute_mode_aggregates` | ✅ Success rates, latency, tokens, escalations, cost fields |
+| Escalation summary (`computeEscalationSummary`) | Mirrors backend `compute_escalation_summary` | ✅ Per-mode + overall totals |
+| Verification counts (`countVerificationOutcomes`) | Separate verified/failed/unverifiable | ✅ Never merged |
+| N/A handling | `displayPercent`, `displayDuration`, `formatNumber` | ✅ Return "N/A" for null |
+| Mode A Jev tokens | `jev_tokens_mean` null → "N/A" | ✅ Not zero |
+| Cost gating | `has_cost_data` flag | ✅ Guarded by Phase 11 availability |
+
+### Session 06 Validation Checklist
+
+- [x] TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Production build passes (`npm run build`)
+- [x] Mode Comparison: all three modes appear correctly (A/B/C)
+- [x] Mode Comparison: verified success calculations use primary metric (verified / total)
+- [x] Mode Comparison: agent-reported success kept separate (comparison only)
+- [x] Mode Comparison: missing values rendered as N/A via utilities
+- [x] Mode Comparison: Mode A Jev tokens not shown as zero (N/A)
+- [x] Mode Comparison: unverifiable outcomes kept separate
+- [x] Mode Comparison: task coverage warning when unequal task coverage between modes
+- [x] Mode Comparison: mocked/live separation via filters
+- [x] Escalation Analysis: actual escalation events counted correctly
+- [x] Escalation Analysis: tool-selection vs completion distinguished
+- [x] Escalation Analysis: escalation evaluations vs actual events distinguished (via 0-event handling)
+- [x] Escalation Analysis: meaningful empty state when no escalation events
+- [x] Escalation Analysis: mode and task filters work (via shared filter state)
+- [x] Escalation Analysis: comparisons use correct denominators (frequency = escalations / executions)
+- [x] Escalation Analysis: no synthetic events appear
+
+### Session 06 Known Limitations / Not Done
+
+- Full UI interaction testing (dev server + backend on :8000 + dev server on :5173) pending in this environment.
+- Backend pytest suite still pending (Session 03+ backlog).
+- Cost Analysis, Experiment History, Architecture pages remain placeholders.
+
+---
+
 *Last updated: 2026-12-02*

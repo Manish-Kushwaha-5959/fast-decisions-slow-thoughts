@@ -1,8 +1,8 @@
 # Project Status — Fast Decisions, Slow Thoughts (FYP)
 
-## Current Phase: Session 05 — Execution Explorer Implementation
+## Current Phase: Session 06 — Mode Comparison & Escalation Analysis
 
-**Status**: In Progress  
+**Status**: Completed  
 **Last updated**: 2026-12-02
 
 ### Overall Completion
@@ -16,28 +16,29 @@
 | Backend pytest suite (`app/api/tests/`) | ⬜ Not written | Session 03+ backlog |
 | React frontend scaffold (`frontend/`) | ✅ Complete | Vite + TS + Tailwind foundation |
 | Design system (tokens, theme, layout) | ✅ Complete | Sidebar, header, 8 routes |
-| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview + Benchmark Analytics |
-| Page implementations | ✅ Overview + Benchmark Analytics complete | Overview fully wired; Benchmark Analytics fully wired; Execution Explorer wired |
-| Charts / Recharts integration | ✅ Overview + Benchmark Analytics | Pie + bar charts on Benchmark Analytics page; Execution Explorer has timeline visualization |
+| Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview + Benchmark Analytics + Execution Explorer + Mode Comparison + Escalation Analysis |
+| Page implementations | ✅ 5/8 pages complete | Overview, Benchmark Analytics, Execution Explorer, **Mode Comparison**, **Escalation Analysis** |
+| Charts / Recharts integration | ✅ 5 pages | Pie + bar charts on Benchmark Analytics, Execution Explorer timeline, Mode Comparison, Escalation Analysis |
 
-### Session 05 Verification (actually executed)
+### Session 06 Verification (actually executed)
 
 | Check | Command | Result |
 |-------|---------|--------|
 | TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ⏳ Build pending — executed by user when environment permits |
+| Production build | `npm run build` | ✅ Built (26.93s) |
 
-### Session 05 Files Created/Modified
+### Session 06 Files Created/Modified
 
 **Files Created:**
-- None (page replaces existing placeholder)
+- `frontend/src/components/modes/ModeSummaryCard.tsx` — Reusable per-mode metric summary card
+- `frontend/src/pages/ModeComparisonPage.tsx` — Full Mode Comparison implementation
+- `frontend/src/pages/EscalationAnalysisPage.tsx` — Full Escalation Analysis implementation
 
 **Files Modified:**
-- `frontend/src/pages/ExecutionExplorerPage.tsx` — Fully functional Execution Explorer page
 - `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status (this file)
-- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 05 report
-- `docs/frontend_redesign/TESTING.md` — Added Session 05 test results
-- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 05 handoff for Session 06
+- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 06 report
+- `docs/frontend_redesign/TESTING.md` — Added Session 06 test results
+- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 06 handoff for Session 07
 
 ### Dataset Status (Verified — unchanged)
 
@@ -63,3 +64,13 @@
 9. ✅ Live Groq HTTP 400 errors surfaced in `error` field
 10. ✅ Cost marked unavailable when the underlying record lacks sufficient information
 11. ✅ Estimated and actual costs must be distinguished
+12. ✅ No fabricated escalation events or traces
+13. ✅ No causal claims from descriptive comparisons
+
+### Remaining Development Work
+
+| Page | Status | Notes |
+|------|--------|-------|
+| Cost Analysis | ⬜ Placeholder | `/cost-analysis` |
+| Experiment History | ⬜ Placeholder | `/experiment-history` |
+| Architecture | ⬜ Placeholder | `/architecture` |

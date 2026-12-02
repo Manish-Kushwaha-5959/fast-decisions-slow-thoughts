@@ -197,7 +197,7 @@
 5. Update the four docs files + create memory note for the new session state.
 6. Run `npx tsc --noEmit` and `npm run build`; do not claim tests passed unless actually executed.
 
-### Current Frontend Routes
+### Current Frontend Routes (as of Session 06 completion)
 
 | Route | Page | Status |
 |-------|------|--------|
@@ -205,8 +205,8 @@
 | `/overview` | OverviewPage | ✅ Functional |
 | `/benchmark-analytics` | BenchmarkAnalyticsPage | ✅ Functional |
 | `/execution-explorer` | ExecutionExplorerPage | ✅ Functional |
-| `/mode-comparison` | ModeComparisonPage | ⬜ Placeholder |
-| `/escalation-analysis` | EscalationAnalysisPage | ⬜ Placeholder |
+| `/mode-comparison` | ModeComparisonPage | ✅ Functional (Session 06) |
+| `/escalation-analysis` | EscalationAnalysisPage | ✅ Functional (Session 06) |
 | `/cost-analysis` | CostAnalysisPage | ⬜ Placeholder |
 | `/experiment-history` | ExperimentHistoryPage | ⬜ Placeholder |
 | `/architecture` | ArchitecturePage | ⬜ Placeholder |
@@ -252,4 +252,75 @@ npm run dev    # → http://localhost:5173 (proxies /api → localhost:8000)
 7. `docs/frontend_redesign/API_CONTRACT.md` — backend endpoint schemas
 
 ---
-*Last updated: 2026-12-02 (Session 05)*
+
+## SESSION 07 HANDOFF — Next Session
+
+**Expected Session**: Session 07 — Cost Analysis, Experiment History, Architecture, UI polish
+
+### Handoff Date
+2026-12-02
+
+### Current Application State (as of end of Session 06)
+
+- **Branch**: `main` — clean
+- **Recent commits**: `eb5a0e3 session 5 completed`
+- **Session 06 completion status**: ✅ Mode Comparison + Escalation Analysis implemented and verified via TypeScript + production build. Both pages pass `npx tsc --noEmit` and `npm run build`.
+- **Backend status**: Read-only FastAPI backend with 9 endpoints operational. Live-API block in this environment prevents live API calls.
+- **Frontend status**: 5 of 8 pages functional:
+  - ✅ Overview (`/`)
+  - ✅ Benchmark Analytics (`/benchmark-analytics`)
+  - ✅ Execution Explorer (`/execution-explorer`)
+  - ✅ Mode Comparison (`/mode-comparison`) — Session 06
+  - ✅ Escalation Analysis (`/escalation-analysis`) — Session 06
+  - ⬜ Cost Analysis (`/cost-analysis`) — Placeholder
+  - ⬜ Experiment History (`/experiment-history`) — Placeholder
+  - ⬜ Architecture (`/architecture`) — Placeholder
+
+### Session 06 What Was Implemented (Summary)
+
+1. **Mode Comparison Page** (`frontend/src/pages/ModeComparisonPage.tsx`):
+   - KPIs: total executions, verified success rate, agent-reported success rate, failed, unverifiable, escalations, avg latency.
+   - Charts: verified rate by mode; latency by mode; token usage by mode; escalations by mode; estimated cost by mode (conditional on cost data).
+   - Mode-specific summary cards via shared `frontend/src/components/modes/ModeSummaryCard.tsx`.
+   - Mode comparison table (modes × metrics).
+   - Task coverage warning when task coverage differs between modes.
+   - Filters: dataset, execution type, task category, task ID.
+
+2. **Escalation Analysis Page** (`frontend/src/pages/EscalationAnalysisPage.tsx`):
+   - KPIs: total escalations, executions with escalations, escalation frequency, success rate after escalation.
+   - Charts: escalations by mode; escalation type breakdown (tool vs completion); escalations by task; escalation frequency by mode.
+   - Effectiveness: descriptive comparison (with vs without escalations), latency means, explicit no-causal-claim caveat.
+   - Empty state: no escalation events → meaningful empty state (no fabrication).
+   - Filters: dataset, execution type, mode, task category, task ID.
+
+3. **Shared component** `frontend/src/components/modes/ModeSummaryCard.tsx`.
+
+### Remaining Session 07 Tasks (in priority order)
+
+1. **Cost Analysis Page** — Per-mode cost summary with estimated/actual costs, cost share breakdown. Likely uses `/benchmarks` cost fields + `/benchmarks/summary`. Reuse `ModeSummaryCard`.
+2. **Experiment History Page** — Append-only recorded experiments with filtering (`/api/v1/experiments`).
+3. **Architecture Page** — Static architecture diagram, mode descriptions.
+4. **UI consistency and responsive refinement** — Ensure new pages match design system.
+5. **Final integration testing and quality assurance** — Run frontend + backend, inspect pages in browser.
+
+### Session 07 Recommended Implementation Order
+
+1. Implement Cost Analysis page (`/cost-analysis`) using ModeSummaryCard + cost data.
+2. Implement Experiment History page (`/experiment-history`) using `/experiments` endpoint.
+3. Implement Architecture page (`/architecture`) — static content.
+4. UI polish pass on Mode Comparison + Escalation Analysis (responsive, empty states, error handling).
+5. Final integration testing + QA.
+
+### How to Run
+
+- **Backend**: `cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp"` → `.\venv\Scripts\activate` → `uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload`
+- **Frontend**: `cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp/frontend"` → `npm run dev` → http://localhost:5173
+
+### Memory Files
+
+- `memory/phase13-state.md`
+- `memory/sandbox-live-api-block.md`
+
+---
+
+*Last updated: 2026-12-02 (Session 07 handoff)*
