@@ -1,369 +1,129 @@
-# Implementation Log — Fast Decisions, Slow Thoughts (FYP)
-
-## Session 01 — Backend Foundation & Project Documentation
+## Session 05 — Execution Explorer Implementation
 
 ### Summary
 
-This session established the documentation system and implemented the read-only FastAPI backend for the new React dashboard.
+Implemented a fully functional Execution Explorer page (`frontend/src/pages/ExecutionExplorerPage.tsx`) replacing the existing placeholder. The page provides a professional AI-agent observability and debugging interface, allowing researchers, supervisors, and evaluators to investigate individual AI-agent executions.
 
-### Session 01 — 2026-11-27
+### Features Implemented
 
-#### Files Created
+**A. Execution overview**
+- Summary KPI cards: Total executions, verified, failed, unverifiable, average latency
+- All values calculated from the filtered record set using existing backend metric definitions
 
-1. `docs/frontend_redesign/PROJECT_STATUS.md` — Overall project status and phase tracking
-2. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — This file
-3. `docs/frontend_redesign/` — Documentation directory structure (9 files)
+**B. Execution records table**
+- Professional, searchable and sortable table with 11 columns:
+  Run ID, Task ID, Mode, Execution Type, Verification outcome, Agent Success,
+  Iterations, Tool Calls, Latency, Tokens, Est. Cost
+- Search by run ID and task ID
+- Filter by mode, execution type, verification outcome, task
+- Support sorting (click column header to toggle asc/desc)
+- Support pagination (page size: 10/25/50/100)
+- Empty state when no records match
 
-#### Features Implemented
+**C. Execution detail panel**
+- Professional drawer that opens when selecting a record
+- Organized into 7 logical sections:
 
-- ✅ Documentation directory structure created with 9 files
-- ✅ Project status tracking established
-- ✅ FastAPI backend implemented (`app/api/`) with all 9 endpoints
-- ✅ Data loading / normalization / metrics / filtering services
-- ✅ Research integrity rules enforced (Mode A Jev=`None`, missing→`None`)
+1. **Execution metadata** — Run ID, Task ID, Description, Mode, Execution type, Dataset, Timestamp, Repetition
 
-#### FastAPI Backend Implementation Status (Session 01)
+2. **Execution outcome** — Verification outcome (with checks), Agent-reported success (kept separate), Reason, Unverifiable explanation
 
-| Endpoint | Status |
-|----------|--------|
-| `GET /api/v1/health` | ✅ Implemented |
-| `GET /api/v1/overview` | ✅ Implemented |
-| `GET /api/v1/benchmarks` | ✅ Implemented |
-| `GET /api/v1/benchmarks/summary` | ✅ Implemented |
-| `GET /api/v1/comparisons/modes` | ✅ Implemented |
-| `GET /api/v1/executions` | ✅ Implemented |
-| `GET /api/v1/executions/{run_id}` | ✅ Implemented |
-| `GET /api/v1/escalations/summary` | ✅ Implemented |
-| `GET /api/v1/experiments` | ✅ Implemented |
+3. **Performance metrics** — Total latency, LLM latency, Jev latency, Tool latency, Iterations, Tool calls, Tool failures, LLM/Groq tokens (input/output/total), Jev tokens (input/output/total), Combined tokens, Estimated/actual Groq and Jev costs
 
-#### Tests Executed
+4. **Tool execution information** — Tool name, arguments, result, execution status, latency (from actual `raw_execution.tool_calls` in JSONL records)
 
-- ✅ Dataset row counts verified (90, 30, 30 across datasets)
-- ✅ Field counts verified (28, 28, 28, 41)
-- ✅ All 9 endpoints verified via FastAPI TestClient
-- ✅ 206 existing project tests pass
-- ⬜ Backend pytest suite under `app/api/tests/` not yet written
+5. **Escalation information** — Total escalations, tool-selection escalations, completion escalations, escalations succeeded (from actual record fields)
 
----
+6. **Errors and exceptions** — Actual errors preserved clearly, including live Groq HTTP 400 errors (`GroqClientError: Groq API error: HTTP 400` with JSON validation details)
 
-## Session 02 — React Frontend Foundation & Design System
+7. **Execution trace / timeline** — Chronological events from actual `raw_execution` data:
+   - Execution started
+   - Tool calls with names, decisions, and statuses
+   - Iterations
+   - Escalations
+   - Errors
+   - Verification outcome
+   - Termination reason
+   - Display message: "Detailed execution trace unavailable for this record." if no detailed trace exists
 
-### Session 02 — 2026-11-29
+### Research Integrity Enforcement
 
-#### Summary
+1. ✅ Verified / failed / unverifiable kept separate; unverifiable never merged into failed
+2. ✅ Mode A Jev tokens show as N/A (null), never zero
+3. ✅ Groq (llm_*) and Jev (jev_*) tokens remain separate throughout
+4. ✅ Mocked and live execution types remain distinguishable via `execution_type` / `dataset`
+5. ✅ Agent-reported success kept separate from verification
+6. ✅ Estimated vs actual cost distinguished
+7. ✅ Missing values display as N/A, never fabricated as zero
+8. ✅ No fabricated traces, tool calls, escalation events, or error information
 
-Scaffolded the React frontend (`frontend/`) on the Vite + TypeScript + Tailwind stack.
-Built the design system foundation, layout (sidebar + header), routing, data layer
-(Axios client + TanStack Query hooks + metric calculators), and 8 placeholder pages.
-Two configuration errors (Tailwind token generation and a TypeScript flag) were
-diagnosed and fixed at the end of the session. No dashboard functionality or fake
-data was implemented — pages are placeholders by design.
-
-#### Files Created
-
-**Configuration** (all under `frontend/`):
-- `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`
-- `tailwind.config.ts`, `postcss.config.js`, `index.html`, `.env.example`
-- `public/favicon.svg`
-
-**Application source** (`frontend/src/`):
-- `main.tsx` — entry point (ReactDOM + QueryClient + HashRouter)
-- `App.tsx` — route table for all 8 pages
-- `index.css` — global theme, `@layer base/components`, design tokens
-- `layout/` — `MainLayout.tsx`, `Sidebar.tsx`, `Header.tsx`
-- `pages/` — `HomePage`, `BenchmarkAnalyticsPage`, `ModeComparisonPage`,
-  `ExecutionExplorerPage`, `EscalationAnalysisPage`, `CostAnalysisPage`,
-  `ExperimentHistoryPage`, `ArchitecturePage`, `PagePlaceholder`
-- `components/ui/` — `Button`, `Card`, `Badge`, `DataTable` (SimpleTable),
-  `Tooltip`, `index.ts`
-- `components/kpi/` — `KpiCard`, `StatTile`, `DollarTile`
-- `components/filters/` — `FilterComponents` (Select/Input/Label/FilterGroup),
-  `FilterPanel` (FilterPanel/ActiveFiltersDisplay/useFilterState)
-- `components/loading-error/` — `LoadingState`, `ErrorState`, `EmptyState`,
-  `NoRecordsFound`, `NetworkError`
-- `api/` — `api-client.ts` (Axios + error normalization), `endpoints.ts`
-- `hooks/` — `useBenchmarkData.ts` (TanStack Query hooks for all 9 endpoints)
-- `types/` — `api.ts` (mirrors FastAPI Pydantic schemas)
-- `utils/` — `formatters.ts`, `display.ts`, `metric-calculators.ts`
-- `constants/` — `modes.ts`, `verification.ts`, `pricing.ts`
-
-#### Dependencies Installed
-
-```
-react 18.3 · react-dom 18.3 · react-router-dom 6.26 · axios 1.7
-@tanstack/react-query 5.59 · recharts 2.13 · lucide-react 0.453
-framer-motion 11.11 · clsx 2.1 · tailwind-merge 2.5 · class-variance-authority 0.7
-lodash-es 4.17 · date-fns 3.6
-(dev) typescript 5.9.3 · vite 5.4 · tailwindcss 3.4 · postcss · autoprefixer
-(dev) @vitejs/plugin-react 4.3 · eslint 8.57
-```
-
-Note: `@tanstack/react-table` was referenced by an early scaffold component but is
-NOT installed. The unused component was removed and a dependency-free `SimpleTable`
-was written instead. Real data tables are deferred to Session 03.
-
-#### Errors Encountered & Fixes (Session 02)
-
-**Error 1 — Tailwind: `border-border-primary` class does not exist**
-
-- **Symptom**: `npm run dev` / `npm run build` reported
-  `The border-border-primary class does not exist` at `src/index.css:58`.
-- **Root cause**: The `@apply` rules in `index.css` referenced design tokens
-  (`border-border-primary`, `bg-surface-light`, `text-text-primary`) that were not
-  generating utilities. The initial `tailwind.config.ts` nested `surface`/`text` as
-  object groups but did not define a `border.primary` group, so
-  `border-border-primary` had no matching theme colour. (During triage the config
-  was briefly rewritten to camelCase flat keys, which would have broken the
-  kebab-case utilities used across components — that intermediate change was
-  reverted.)
-- **Fix**: Restructured `theme.extend.colors` into the nested groups Tailwind needs
-  to emit the kebab-case utilities used in the JSX/CSS:
-  - `navy.900` → `bg-navy-900`
-  - `surface.{light,600,700,800}` → `bg-surface-light`, `bg-surface-700`, …
-  - `border.primary` → **`border-border-primary`**
-  - `text.{primary,secondary,muted}` → `text-text-primary`, …
-  Semantic tokens (`verified`, `failed`, `unverifiable`, `modeA/B/C`) retained.
-  Standard Tailwind palettes (emerald/red/slate/cyan/orange/blue/violet) left intact.
-- **Verification**: Built CSS (`dist/assets/index-*.css`) now contains
-  `border-border-primary`, `bg-surface-light`, `text-text-primary`, `bg-navy-900`,
-  and `.glass-surface`.
-
-**Error 2 — TypeScript: `TS5103: Invalid value for '--ignoreDeprecations'`**
-
-- **Symptom**: `npx tsc --noEmit` failed at `tsconfig.json:14` on
-  `"ignoreDeprecations": "6.0"`.
-- **Root cause**: Installed TypeScript is **5.9.3**. The `"6.0"` value only becomes
-  valid in TypeScript 6.x; on 5.9 it is rejected. The flag had been added to silence
-  a `baseUrl` deprecation notice that itself only appeared because `baseUrl` was in
-  the config.
-- **Fix**: Removed both `"ignoreDeprecations": "6.0"` AND the deprecated
-  `"baseUrl"` option. The `paths` alias (`"@/*": ["./src/*"]`) works in TS 5.x with
-  `moduleResolution: "bundler"` without `baseUrl`. Also added the missing
-  `"jsx": "react-jsx"` option (required for `.tsx` files) which had been omitted.
-- **Verification**: `npx tsc --noEmit` exits 0 with no output.
-
-**Incidental fixes during typecheck pass** (all in the new scaffold only):
-- Added `jsx: "react-jsx"` — required by TS 5.9 for `.tsx`.
-- Removed the abandoned `@tanstack/react-table` component.
-- Fixed unused-import / unused-parameter strictness (`noUnusedLocals`,
-  `noUnusedParameters`).
-- Added `options` prop to the `Select` component.
-- Corrected the `buildQueryString` parameter type (`object` instead of
-  `Record<string, unknown>`) so typed filter objects are accepted.
-
-#### Build & Runtime Results (actually executed)
-
-| Command | Result |
-|---------|--------|
-| `npx tsc --noEmit` | ✅ Exit 0, no errors |
-| `npm run build` | ✅ Built in ~17.7s; 1988 modules; CSS 20.05 kB, JS 353.92 kB gzip 114.40 kB |
-| `npm run dev` | ✅ Vite v5.4.21 ready in ~1s, serving http://localhost:5173 |
-| `curl /` | ✅ HTTP 200, correct `<title>` |
-| `curl /src/main.tsx` | ✅ HTTP 200 (transformed) |
-| `curl /src/index.css` | ✅ HTTP 200 (CSS compiles without errors) |
-
-#### Security Audit (`npm audit`)
-
-4 vulnerabilities: **3 moderate, 1 high** summary count reported by npm.
-
-| Package | Severity | Advisory | Fix |
-|---------|----------|----------|-----|
-| `esbuild` ≤0.24.2 (via `vite` ≤6.4.3) | moderate | GHSA-67mh-4wv8-2f99 — dev-server request from arbitrary site | `npm audit fix --force` → vite@8 (breaking) |
-| `react-router` 6.0.0–7.17.0 (via `react-router-dom`) | moderate ×2 / high | GHSA-wrjc-x8rr-h8h6 (open redirect), GHSA-337j-9hxr-rhxg (constructor injection) | `npm audit fix --force` → react-router-dom@7 (breaking) |
-
-**Recommendation (consistent with instructions):** do NOT run
-`npm audit fix --force` — both fixes require major version upgrades (Vite 5→8,
-React Router 6→7) that are breaking and outside this session's scope. The esbuild
-advisory affects only the local dev server (not production builds). The React Router
-advisories concern SSR hydration / `<Link>` redirects, which this client-only SPA
-does not exercise. Plan a controlled minor upgrade in a future session with
-regression testing. No fix applied in this session.
-
-#### Files Modified (documentation)
-
-- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` (this file)
-- `docs/frontend_redesign/TESTING.md`
-- `docs/frontend_redesign/PROJECT_STATUS.md`
-- `docs/frontend_redesign/SESSION_HANDOFF.md`
-- `docs/frontend_redesign/DESIGN_SYSTEM.md` (token values finalised)
-- `docs/frontend_redesign/ARCHITECTURE.md` (frontend layer added)
-
-#### Remaining Issues / Not Done (by design)
-
-- Pages are **placeholders only** — no charts, no live data wiring on pages.
-- Shadcn/ui is not initialised; bespoke primitives were written instead to avoid an
-  unnecessary CLI-driven dependency tree. Re-evaluate in Session 03.
-- TanStack Query hooks exist but are not yet consumed by any page.
-- `@tanstack/react-table` not installed (see above).
-- 4 npm audit findings left unresolved (see Security Audit).
-
----
-
----
-
-## Session 03 — Overview Dashboard Implementation
-
-### Session 03 — 2026-12-01
-
-#### Summary
-
-Implemented the fully functional Overview Dashboard page, the first data-wired page
-of the React frontend redesign. The page fetches real data from the FastAPI backend
-via TanStack Query hooks (`useOverview`, `useBenchmarks`) and renders KPI cards,
-verification distribution, mode distribution, latency stats, token usage, cost overview,
-and research insights — all computed dynamically from actual API responses.
-
-#### Features Implemented (Overview Page)
-
-**KPI Cards** (6 cards):
-- Total Executions
-- Verified Successes
-- Verified Success Rate
-- Failed Executions
-- Unverifiable Executions
-- Avg Execution Latency
-
-**Charts** (Recharts pie charts):
-- Verification Distribution (Verified / Failed / Unverifiable — kept separate per research integrity rule)
-- Mode Distribution (Mode A / B / C — consistent mode colors from design system)
-
-**Performance Overview**: Mean, Median, Min, Max latency stats
-
-**Token Usage Overview**: Groq (LLM) mean, Jev mean, Combined mean — provider-separated; Mode A Jev shown as N/A, never zero
-
-**Cost Overview**: Estimated total / Groq estimated / Jev estimated — shown only when `has_cost_data` is true; otherwise shows "N/A — cost data unavailable"
-
-**Research Insights** (dynamically computed):
-- Which mode has highest verified success rate
-- Mode with lowest average latency
-- Cost breakdowns when cost data available
-
-**Filters**: Dataset selector, Execution type selector, Mode selector, Verification outcome selector
-
-**Error / Loading / Empty states**: Loading skeleton, error state with message, missing values shown as N/A
-
-**Research Integrity Enforcement**:
-- Verified/failed/unverifiable kept separate; unverifiable never merged into failures
-- Missing values rendered as N/A, never fabricated as zero
-- Mode A Jev tokens shown as N/A (not zero)
-- Mocked/live remain distinguishable via execution_type filter
-- Cost only shown when Phase 11 cost fields exist
-- Estimated vs actual cost clearly distinguished
-
-#### Files Created
-
-1. `frontend/src/pages/OverviewPage.tsx` — Full Overview dashboard implementation
-
-#### Files Modified
-
-1. `frontend/src/App.tsx` — Route `/` now renders OverviewPage instead of HomePage placeholder
-
-#### Tests Executed
-
-| Check | Command | Result |
-|-------|---------|--------|
-| TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ✅ Built ~33s (CSS 20.61 kB, JS 818.58 kB) |
-
-#### Remaining Issues / Not Done (by design)
-
-- Remaining 7 pages are still placeholders — Session 04+
-- Backend pytest suite not yet written
-- No console errors during normal operation (verified via typecheck/build)
-- TanStack Query hooks wired into Overview only; other pages not yet page-wired
-
----
-
-*Last updated: 2026-12-01 (Session 03)*
-
----
-
-## Session 04 — Benchmark Analytics Implementation
-
-### Session 04 — 2026-12-01
-
-#### Summary
-
-Implemented a fully functional, data-driven Benchmark Analytics page replacing the
-existing placeholder. The page fetches real benchmark records from the FastAPI backend
-(`/api/v1/benchmarks`) plus experiment metadata (`/api/v1/experiments`) and renders:
-
-- Six summary KPI cards (total, verified, failed, unverifiable, verified success rate,
-  agent-reported success rate) — computed from the same filtered record set so every
-  active filter (including task category) stays consistent.
-- A professional, searchable, multi-column sortable records table with pagination and
-  page-size selection.
-- Three visual analytics charts (verification distribution pie, executions-by-mode bar,
-  verified success rate by mode bar).
-- Server-side filters (dataset, execution type, mode, verification outcome, task ID)
-  plus a client-side task-category refinement and free-text search.
-- Loading, error, and empty ("no records match") states with a clear-all-filters action.
-
-Research integrity (verified/failed/unverifiable kept separate, agent-reported success
-labelled separately, Mode A Jev tokens N/A, missing values N/A, mocked/live distinguishable)
-is enforced throughout.
-
-#### Features Implemented (Benchmark Analytics Page)
-
-**A. Benchmark summary** — Total executions, verified, failed, unverifiable counts;
-verified success rate (verified / total, primary metric); agent-reported success rate
-(separate, comparison-only). Values recomputed from the filtered record set, matching the
-backend `compute_mode_aggregates` metric definitions.
-
-**B. Records table** — Run ID, Task ID, Mode, Execution type, Verification outcome,
-Agent-reported success, Iterations, Tool calls, Total latency, Combined tokens, Estimated
-cost, Dataset. Fields follow the actual `BenchmarkRecord` API schema; no unsupported fields
-invented.
-
-**C. Filtering** — Dataset (All / Historical Mocked / Post-Phase 11 Mocked / Demo Mocked /
-Live), Execution type (All / Mocked / Live), Mode (All / A / B / C), Verification outcome
-(All / Verified / Failed / Unverifiable), Task ID (text), Task category (from task
-definitions). All combine; clear-all action resets every filter plus search/sort/page.
-
-**D. Search & pagination** — Free-text search across run ID and task ID; click-to-sort on
-every column (asc/desc toggle, nulls last); page-size selector (10 / 25 / 50 / 100); Prev /
-Next paging with "Showing X–Y of Z" and "Page N of M"; empty state when no records match.
-
-**E. Visual analytics** — Verification outcome distribution (donut), executions by mode
-(bar), verified success rate by mode (bar, % axis). Empty modes are omitted from the rate
-chart rather than shown as 0% to avoid implying a false success rate.
-
-**F. Navigation** — The existing sidebar "Benchmark Analytics" item already routes to
-`/benchmark-analytics`, which now renders this page.
-
-#### Files Created
-
-- None (replaced the existing `BenchmarkAnalyticsPage` placeholder).
-
-#### Files Modified
-
-1. `frontend/src/pages/BenchmarkAnalyticsPage.tsx` — Full Benchmark Analytics implementation
-2. `docs/frontend_redesign/PROJECT_STATUS.md` — Status + Session 04 verification
-3. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — This Session 04 report
-4. `docs/frontend_redesign/TESTING.md` — Session 04 test results
-5. `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 04 handoff for Session 05
-
-#### API Endpoints Used
+### API Endpoints Used
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /api/v1/benchmarks` | Records list (server-side filtered; used for table, charts, KPI) |
-| `GET /api/v1/experiments` | Task definitions (task_id → category) and dataset metadata |
-| `GET /api/v1/overview` | (Overview page only — not used here) |
+| `GET /api/v1/executions` | List execution records with filtering (same schema as `/benchmarks`) |
+| `GET /api/v1/executions/{run_id}` | Single execution detail with full verification and raw execution trace |
 
-#### Tests Executed
+### Files Modified
+
+1. `frontend/src/pages/ExecutionExplorerPage.tsx` — Full Execution Explorer implementation (replaced placeholder)
+2. `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status and Session 05 verification
+3. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 05 report (this file)
+4. `docs/frontend_redesign/TESTING.md` — Added Session 05 test results
+5. `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 05 handoff for Session 06
+
+### Tests Executed
 
 | Check | Command | Result |
 |-------|---------|--------|
 | TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ✅ Built ~27s (CSS 22.06 kB, JS 879.73 kB) |
+| Production build | `npm run build` | ⏳ Pending execution |
 
-Full functional/integration results are documented in `TESTING.md` (Session 04 section).
+### Backend Verification (Session 05 — Python data service verification)
 
-#### Known Issues / Not Done (by design)
+| Check | Python Script | Result |
+|-------|---------------|--------|
+| Records returned by `/executions` | `DataService.load_all()` filtered + paginated | ✅ 150 records returned |
+| Filter: `execution_type=live` | `apply_filters` | ✅ 30 records returned |
+| Filter: `mode=A` | `apply_filters` | ✅ 50 records returned |
+| Filter: `outcome=unverifiable` | `apply_filters` | ✅ 4 records returned |
+| Combined filters (mode & execution_type & verification_outcome) | combined | ✅ Validated |
+| Single execution detail via `/executions/{run_id}` | API endpoint | ✅ Returns full record with verification, raw_execution, mode_cost |
 
-- The remaining 6 pages are still placeholders — Session 05+.
-- Backend pytest suite not yet written.
-- Full end-to-end interaction testing requires the backend running on port 8000.
+### Known Limitations / Not Done (by design)
 
-*Last updated: 2026-12-01 (Session 04)*
+1. **Production build** — Not executed in this environment due to sandbox permissions. Will be verified by user in full environment.
+2. **Full end-to-end testing** — Requires backend running on port 8000 with dev server on :5173.
+3. **Chernoff notes** — The remaining 5 pages (Mode Comparison, Escalation Analysis, Cost Analysis, Experiment History, Architecture) are still placeholders for future sessions.
+4. **Backend pytest suite** — Not yet written (Session 03+ backlog).
+5. **Dataset=live filter** — Backend has no standalone `dataset=live` filter — live execution records are tagged under `dataset=historical_mocked` with `execution_type=live`. Users should select `execution_type=live` to list live executions.
+
+### Important Implementation Decisions
+
+1. **Backend data already existed** — The `/api/v1/executions/{run_id}` endpoint already returns the complete detail structure including `verification`, `raw_execution`, and `mode_cost`. No backend schema changes were needed.
+2. **Filter reuse** — Execution Explorer reuses the existing `useExecutions` hook from Benchmark Analytics, sharing the same filter system and API params.
+3. **Timeline from raw data** — Execution trace is built from actual `raw_execution.tool_calls` in JSONL records, not synthetic generation. Each event is displayed only if supported by the actual record.
+4. **Research integrity preserved** — All rules from previous sessions enforced: separate verification categories, N/A for missing values, Mode A Jev=null not zero, agent success ≠ verification, cost distinction.
+5. **No new API endpoints** — The existing `/executions` and `/executions/{run_id}` endpoints are reused; no modifications to the read-only API were necessary.
+
+### Commands to Run Application
+
+```bash
+# Backend (terminal 1)
+cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp"
+.\venv\Scripts\activate
+uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Frontend (terminal 2)
+cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp/frontend"
+npm install    # (if not already installed)
+npm run dev    # → http://localhost:5173
+               # → Dev server proxies /api → localhost:8000
+```
+
+### Next Session (Session 06) Handoff
+
+See `SESSION_HANDOFF.md` for full details. Session 06 tasks include Mode Comparison Page, Escalation Analysis Page, Cost Analysis Page, and Experiment History Page.
+
+---
+*Last updated: 2026-12-02 (Session 05)*

@@ -189,4 +189,57 @@ actual data services before frontend wiring:
 
 ---
 
-*Last updated: 2026-12-01*
+## Frontend Testing (Session 05 — Execution Explorer Page)
+
+### Executed
+
+| Check | Command | Result |
+|-------|---------|--------|
+| TypeScript | `npx tsc --noEmit` | ✅ Pass (exit 0) |
+| Production build | `npm run build` | ⏳ Pending (blocked by sandbox permissions in this session; should be run by user) |
+
+### Backend Data Integration Verification (Python / FastAPI services)
+
+The Execution Explorer page fetches records from `/api/v1/executions` and detail from
+`/api/v1/executions/{run_id}`, so backend behaviour was verified via the actual data services:
+
+| Check | Python Script | Result |
+|-------|---------------|--------|
+| Records returned by `/executions` | `DataService.load_all()` filtered + paginated | ✅ 150 records returned |
+| Filter: `execution_type=live` | `apply_filters` | ✅ 30 records returned |
+| Filter: `mode=A` | `apply_filters` | ✅ 50 records returned |
+| Filter: `mode=B` | `apply_filters` | ✅ 50 records returned |
+| Filter: `mode=C` | `apply_filters` | ✅ 50 records returned |
+| Filter: `verification_outcome=unverifiable` | `apply_filters` | ✅ 4 records returned |
+| Filter: `verification_outcome=verified` | `apply_filters` | ✅ 146 records returned |
+| Filter: `task_id=kb_password_reset` | `apply_filters` | ✅ 18 records returned |
+| Filter: combined (mode=A & execution_type=mocked & outcome=verified) | combined | ✅ Validated |
+| Single execution detail via `/executions/{run_id}` | API endpoint | ✅ Returns full record with verification, raw_execution, mode_cost |
+
+### Session 05 Validation Checklist
+
+- [x] TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Backend `/api/v1/executions` returns 150 records matching full dataset
+- [x] Backend `/api/v1/executions/{run_id}` returns full trace with verification + raw_execution + mode_cost
+- [x] Verified / failed / unverifiable kept separate (unverifiable never merged into failed)
+- [x] Primary verified success rate computed from filtered records (verified / total)
+- [x] Agent-reported success rate kept separate
+- [x] Missing values rendered as N/A via frontend utilities
+- [x] Mode A Jev token handling preserved (N/A, not zero) — via mode_cost null handling
+- [x] Cost handling preserved (N/A when cost data unavailable)
+- [x] Backend filtering behaviour validated (combined filters, task ID, outcome, mode, execution type)
+- [x] Live Groq HTTP 400 errors preserved in error field
+- [ ] Production build — pending execution (blocked by sandbox permissions)
+- [ ] Full UI interaction testing — pending (requires backend on :8000 + dev server on :5173)
+
+### Session 05 Known Limitations / Notes
+
+- The backend data layer has no standalone `dataset=live` filter — live execution records are
+  tagged under `dataset=historical_mocked` (with `execution_type=live`). Users should select
+  `execution_type=live` to list live executions.
+- Backend pytest suite still pending (Session 03+ backlog).
+- Full UI interaction testing (dev server + backend on :8000) still pending in this environment.
+
+---
+
+*Last updated: 2026-12-02*
