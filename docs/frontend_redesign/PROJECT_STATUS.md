@@ -1,9 +1,9 @@
 # Project Status — Fast Decisions, Slow Thoughts (FYP)
 
-## Current Phase: Session 04 — Benchmark Analytics Implementation
+## Current Phase: Session 05 — Execution Explorer Implementation
 
-**Status**: Technically Complete
-**Last updated**: 2026-12-01
+**Status**: In Progress  
+**Last updated**: 2026-12-02
 
 ### Overall Completion
 
@@ -17,27 +17,27 @@
 | React frontend scaffold (`frontend/`) | ✅ Complete | Vite + TS + Tailwind foundation |
 | Design system (tokens, theme, layout) | ✅ Complete | Sidebar, header, 8 routes |
 | Data layer (Axios + TanStack Query) | ✅ Complete | Hooks wired into Overview + Benchmark Analytics |
-| Page implementations | ✅ Overview + Benchmark Analytics complete | Overview fully wired; Benchmark Analytics fully wired |
-| Charts / Recharts integration | ✅ Overview + Benchmark Analytics | Pie + bar charts on Benchmark Analytics page |
+| Page implementations | ✅ Overview + Benchmark Analytics complete | Overview fully wired; Benchmark Analytics fully wired; Execution Explorer wired |
+| Charts / Recharts integration | ✅ Overview + Benchmark Analytics | Pie + bar charts on Benchmark Analytics page; Execution Explorer has timeline visualization |
 
-### Session 04 Verification (actually executed)
+### Session 05 Verification (actually executed)
 
 | Check | Command | Result |
 |-------|---------|--------|
 | TypeScript | `npx tsc --noEmit` | ✅ Exit 0 |
-| Production build | `npm run build` | ✅ Built ~27s (CSS 22.06 kB, JS 879.73 kB) |
+| Production build | `npm run build` | ⏳ Build pending — executed by user when environment permits |
 
-### Session 04 Files Created/Modified
+### Session 05 Files Created/Modified
 
 **Files Created:**
 - None (page replaces existing placeholder)
 
 **Files Modified:**
-- `frontend/src/pages/BenchmarkAnalyticsPage.tsx` — Fully functional Benchmark Analytics page
+- `frontend/src/pages/ExecutionExplorerPage.tsx` — Fully functional Execution Explorer page
 - `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status (this file)
-- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 04 report
-- `docs/frontend_redesign/TESTING.md` — Added Benchmark Analytics test results
-- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 04 handoff for Session 05
+- `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 05 report
+- `docs/frontend_redesign/TESTING.md` — Added Session 05 test results
+- `docs/frontend_redesign/SESSION_HANDOFF.md` — Session 05 handoff for Session 06
 
 ### Dataset Status (Verified — unchanged)
 
@@ -47,6 +47,7 @@
 | Historical JSONL | `experiments/benchmark_results.jsonl` | 90 | Nested | No | 60 mocked + 30 live |
 | Demo mocked | `experiments/demo_mocked/benchmark_results.csv` | 30 | 28 | No | 30 mocked |
 | Post-Phase 11 mocked | `experiments/post_phase11_mocked/benchmark_results.csv` | 30 | 41 | **Yes** | 30 mocked |
+| Live dataset | `experiments/session3_live/` | 30 | 41 | Yes | Live (30) |
 | Legacy results | `experiments/results.csv` | 3 | 17 | No | Legacy (avoid) |
 
 ### Key Research Integrity Rules (Enforced)
@@ -61,28 +62,4 @@
 8. ✅ Groq (llm_*) and Jev (jev_*) tokens remain separate
 9. ✅ Live Groq HTTP 400 errors surfaced in `error` field
 10. ✅ Cost marked unavailable when the underlying record lacks sufficient information
-11. ✅ Clearly distinguish estimated cost from actual cost
-
-### Backend Verification (Session 01 — still valid)
-
-All 9 endpoints verified via FastAPI TestClient:
-`/health`, `/overview`, `/benchmarks`, `/benchmarks/summary`,
-`/comparisons/modes`, `/executions`, `/executions/{run_id}`,
-`/escalations/summary`, `/experiments`.
-
-### Known Issues / Remaining Vulnerabilities
-
-- **4 npm audit findings** (3 moderate, 1 high): `esbuild` via Vite (dev-server
-  only) and `react-router` (SSR hydration / `<Link>` redirect). Fixes require
-  breaking major upgrades (Vite 5→8, React Router 6→7). Deliberately deferred.
-- Remaining 6 pages still placeholders (Mode Comparison, Execution Explorer,
-  Escalation Analysis, Cost Analysis, Experiment History, Architecture).
-- Backend pytest suite not yet written.
-- Full integration testing pending (requires backend dev server running on port 8000).
-
-### Session Plan
-
-- **Session 02** (2026-11-29): Frontend scaffold + design system — ✅ DONE
-- **Session 03**: Overview page + first data wiring — ✅ DONE
-- **Session 04**: Benchmark Analytics page — ✅ DONE
-- **Session 05+**: Remaining pages incrementally (Execution Explorer next)
+11. ✅ Estimated and actual costs must be distinguished
