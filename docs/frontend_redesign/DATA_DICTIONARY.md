@@ -147,6 +147,39 @@ groq_cost_contribution, jev_cost_contribution
 - Missing actual costs → `null` (never 0)
 - Missing cost fields → cost data unavailable, not $0
 
+## Cost Metrics Definitions
+
+### Estimated Cost
+**Estimated cost** = reference pricing × recorded tokens (economic estimate, not billing).
+- Reference pricing (v2026-11-16-v1):
+  - Groq GPT-OSS 120B: $0.15/M input tokens, $0.60/M output tokens
+  - Jev 1.14.0: $0.042/M input tokens, $0.00/M output tokens
+
+### Actual Cost
+**Actual cost** = measured expenditure (only when available).
+- Groq mocked = $0 (free-tier assumption); Jev actual not established
+- Live actual cost only from provider billing
+
+### Cost Per Task
+- Cost per successful task = total_estimated_cost / verified_successes (when verified_successes > 0 and cost data exists)
+- Cost per failed task = total_estimated_cost / verified_failures
+
+### Cost Availability by Dataset
+| Dataset | Cost Fields | Notes |
+|---------|-------------|-------|
+| post_phase11_mocked | Yes | Full Phase 11 cost accounting (41 fields) |
+| live (subset of historical) | Some | May have cost fields on certain rows |
+| historical_mocked | No | Pre-Phase 11, no cost fields |
+| demo_mocked | No | 28-field schema, no cost fields |
+| results.csv | No | Legacy Phase 5/6 file |
+
+### Integrity Rules
+- Estimated cost ≠ actual billing — always labeled as economic estimate
+- Missing costs are N/A, never $0
+- Historical datasets without cost fields show N/A
+- Never compare datasets with different cost availability
+- Groq and Jev costs remain provider-separated
+
 ---
 
-*Last updated: 2026-11-27*
+*Last updated: 2026-12-03*
