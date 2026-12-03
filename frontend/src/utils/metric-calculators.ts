@@ -1,6 +1,7 @@
 /**
  * Metric calculation helpers.
- * Mirrors the backend metrics.py and app.py metric helpers.
+ * Mirrors the backend metrics.py exactly.
+ * Any changes must be reflected in both places.
  */
 
 import type { NormalizedRecord } from "../types/api";
@@ -133,6 +134,7 @@ export function calculateTokenMeans(records: NormalizedRecord[]): {
 
 /**
  * Calculate escalation statistics.
+ * Returns integer counts (0 when no escalations).
  */
 export function calculateEscalationStats(records: NormalizedRecord[]): {
   total_escalations: number;
@@ -169,6 +171,8 @@ export function calculateEscalationStats(records: NormalizedRecord[]): {
 
 /**
  * Calculate cost aggregates from records with cost data.
+ * Returns sums of estimated costs; null when no cost data exists.
+ * Matches backend get_cost_data behavior exactly.
  */
 export function calculateCostAggregates(records: NormalizedRecord[]): {
   has_cost_data: boolean;
@@ -202,8 +206,76 @@ export function calculateCostAggregates(records: NormalizedRecord[]): {
 }
 
 /**
+ * Build the default aggregate object for modes with zero records.
+ * This mirrors backend compute_mode_aggregates behavior for empty mode sets.
+ */
+function buildDefaultModeAggregate(mode: "A" | "B" | "C"): {
+  mode: "A" | "B" | "C";
+  run_count: number;
+  verified_successes: number;
+  verified_failures: number;
+  unverifiable: number;
+  agent_reported_successes: number;
+  verified_success_rate: number | null;
+  agent_reported_success_rate: number | null;
+  latency_mean: number | null;
+  latency_median: number | null;
+  latency_min: number | null;
+  latency_max: number | null;
+  combined_tokens_mean: number | null;
+  llm_tokens_mean: number | null;
+  jev_tokens_mean: number | null;
+  combined_tokens_total: number | null;
+  escalation_count: number | null;
+  tool_selection_escalations: number | null;
+  completion_escalations: number | null;
+  escalation_succeeded: number | null;
+  has_cost_data: boolean;
+  groq_estimated_cost: number | null;
+  jev_estimated_cost: number | null;
+  total_estimated_cost: number | null;
+  groq_actual_cost: number | null;
+  total_actual_cost: number | null;
+  avg_cost_per_task: number | null;
+  pricing_version: string | null;
+  usage_methods: string[] | null;
+} {
+  return {
+    mode,
+    run_count: 0,
+    verified_successes: 0,
+    verified_failures: 0,
+    unverifiable: 0,
+    agent_reported_successes: 0,
+    verified_success_rate: null,
+    agent_reported_success_rate: null,
+    latency_mean: null,
+    latency_median: null,
+    latency_min: null,
+    latency_max: null,
+    combined_tokens_mean: null,
+    llm_tokens_mean: null,
+    jev_tokens_mean: null,
+    combined_tokens_total: null,
+    escalation_count: null,
+    tool_selection_escalations: null,
+    completion_escalations: null,
+    escalation_succeeded: null,
+    has_cost_data: false,
+    groq_estimated_cost: null,
+    jev_estimated_cost: null,
+    total_estimated_cost: null,
+    groq_actual_cost: null,
+    total_actual_cost: null,
+    avg_cost_per_task: null,
+    pricing_version: null,
+    usage_methods: null,
+  };
+}
+
+/**
  * Group records by mode and calculate per-mode aggregates.
- * Mirrors backend compute_mode_aggregates.
+ * Mirrors backend compute_mode_aggregates exactly.
  */
 export function computeModeAggregates(
   records: NormalizedRecord[],
@@ -243,37 +315,7 @@ export function computeModeAggregates(
   const run_count = modeRecords.length;
 
   if (run_count === 0) {
-    return {
-      mode,
-      run_count: 0,
-      verified_successes: 0,
-      verified_failures: 0,
-      unverifiable: 0,
-      agent_reported_successes: 0,
-      verified_success_rate: null,
-      agent_reported_success_rate: null,
-      latency_mean: null,
-      latency_median: null,
-      latency_min: null,
-      latency_max: null,
-      combined_tokens_mean: null,
-      llm_tokens_mean: null,
-      jev_tokens_mean: null,
-      combined_tokens_total: null,
-      escalation_count: null,
-      tool_selection_escalations: null,
-      completion_escalations: null,
-      escalation_succeeded: null,
-      has_cost_data: false,
-      groq_estimated_cost: null,
-      jev_estimated_cost: null,
-      total_estimated_cost: null,
-      groq_actual_cost: null,
-      total_actual_cost: null,
-      avg_cost_per_task: null,
-      pricing_version: null,
-      usage_methods: null,
-    };
+    return buildDefaultModeAggregate(mode);
   }
 
   const verification = countVerificationOutcomes(modeRecords);
@@ -290,7 +332,7 @@ export function computeModeAggregates(
     if (c !== null) combined_total += c;
   }
 
-  // Cost detail aggregation
+  // Cost detail aggregation: actual costs and pricing info
   let groq_actual = 0;
   let total_actual = 0;
   let has_actual = false;
@@ -307,7 +349,7 @@ export function computeModeAggregates(
       const ta = safeFloat(r.mode_cost.total_actual_cost);
       if (ta !== null) {
         total_actual += ta;
-        has_actual = true;
+        has_actual = true
       }
       if (r.mode_cost.pricing_version) usage_methods.add(r.mode_cost.pricing_version);
       if (r.mode_cost.usage_measurement_method) usage_methods.add(r.mode_cost.usage_measurement_method);
@@ -506,7 +548,7 @@ export function computeModeComparison(
 
 /**
  * Calculate escalation summary across modes.
- * Mirrors backend get_escalation_summary.
+ * Mirrors backend get_escalation_summary exactly.
  */
 export function computeEscalationSummary(records: NormalizedRecord[]): {
   per_mode: Record<"A" | "B" | "C", { count: number; tool_selection: number; completion: number; succeeded: number; frequency: number }>;

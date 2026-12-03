@@ -48,15 +48,38 @@
 ### Test Execution Commands
 
 ```bash
-# Run all tests
-pytest tests/
+# Run all backend tests
+./venv/Scripts/python -m pytest tests/backend/
 
 # Run backend tests only
-pytest tests/backend/
+./venv/Scripts/python -m pytest tests/backend/
 
 # Run specific test file
-pytest tests/backend/test_health.py
+./venv/Scripts/python -m pytest tests/backend/test_health.py
 ```
+
+### Session 08 Backend Test Results (EXECUTED)
+
+All 91 backend tests pass:
+
+| Test File | Tests | Result |
+|-----------|-------|--------|
+| `tests/backend/test_health.py` | Health endpoint | ✅ PASS |
+| `tests/backend/test_dataset_loading.py` | Dataset loading & normalization | ✅ PASS |
+| `tests/backend/test_overview.py` | Overview endpoint | ✅ PASS |
+| `tests/backend/test_benchmarks.py` | Benchmarks list & summary | ✅ PASS |
+| `tests/backend/test_mode_comparison.py` | Mode comparison endpoint | ✅ PASS |
+| `tests/backend/test_executions.py` | Executions list & detail | ✅ PASS |
+| `tests/backend/test_escalations.py` | Escalation summary endpoint | ✅ PASS |
+| `tests/backend/test_experiments.py` | Experiment metadata endpoint | ✅ PASS |
+| `tests/backend/test_filtering_and_pagination.py` | Filtering & pagination | ✅ PASS |
+| `tests/backend/test_missing_values.py` | Missing-value handling | ✅ PASS |
+
+**Total: 91 tests, 91 passed.**
+
+Tests cover: health endpoint, dataset loading, normalization (Mode A Jev fields → null), overview statistics, benchmarks list/summary, mode comparison, execution listing/detail, escalation summary, experiment metadata, filtering/pagination (combined filters, limit/offset), invalid query parameter handling, missing-value handling (never fabricated as zero), and verified/failed/unverifiable separation.
+
+Backend test suite path: `tests/backend/` (added in Session 08, replaces previous "not yet written" backlog).
 
 ---
 

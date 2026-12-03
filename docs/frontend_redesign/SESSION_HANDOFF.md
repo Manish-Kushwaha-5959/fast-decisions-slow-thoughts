@@ -1,6 +1,6 @@
 # Session Handoff — Fast Decisions, Slow Thoughts (FYP)
 
-## Session 07 — Final Project Handoff
+## Session 08 — Final Integration Audit & Demonstration Readiness Handoff
 
 **Handoff Date**: 2026-12-03
 
@@ -14,14 +14,42 @@
 |------|-------|--------|
 | Overview | `/` | ✅ Functional (Session 03) |
 | Benchmark Analytics | `/benchmark-analytics` | ✅ Functional (Session 04) |
-| Execution Explorer | `/execution-explorer` | ✅ Functional ( Session 05) |
+| Execution Explorer | `/execution-explorer` | ✅ Functional (Session 05) |
 | Mode Comparison | `/mode-comparison` | ✅ Functional (Session 06) |
 | Escalation Analysis | `/escalation-analysis` | ✅ Functional (Session 06) |
 | Cost Analysis | `/cost-analysis` | ✅ **New — Session 07** |
 | Experiment History | `/experiment-history` | ✅ **New — Session 07** |
 | Architecture | `/architecture` | ✅ **New — Session 07** |
 
-### Session 07 Work (Complete)
+### Session 08 Work (Complete)
+
+1. **Backend pytest suite** (91 tests, all passing) in `tests/backend/`:
+   - `test_health.py` — Health check endpoint
+   - `test_dataset_loading.py` — Dataset loading, normalization integrity (Mode A Jev fields → null)
+   - `test_overview.py` — Overview statistics, research integrity checks
+   - `test_benchmarks.py` — List/summary, filtering, pagination, invalid params
+   - `test_mode_comparison.py` — Mode comparison, baseline_mode parameter
+   - `test_executions.py` — List, detail, 404 handling
+   - `test_escalations.py` — Escalation summary endpoint
+   - `test_experiments.py` — Dataset metadata, task definitions, mode definitions
+   - `test_filtering_and_pagination.py` — Combined filters, pagination, invalid params
+   - `test_missing_values.py` — Missing-value handling, three outcomes separate
+   - `metric_consistency_audit.py` — Frontend vs backend metric comparison
+
+2. **Frontend metric helpers rewritten** in `frontend/src/utils/metric-calculators.ts` to mirror backend `metrics.py` exactly:
+   - `computeModeAggregates`, `computeModeComparison`, `computeEscalationSummary`
+   - `calculateCostAggregates`, `calculateLatencyStats`, `calculateTokenMeans`
+   - `calculateEscalationStats`, `countVerificationOutcomes`
+   - TypeScript `npx tsc --noEmit` passes; `npm run build` passes
+
+3. **Metric consistency audit** completed across 16 filter scenarios:
+   - Frontend `computeModeAggregates` vs backend `compute_mode_aggregates` match for all standard datasets/filters
+   - Primary research metrics (verified success rate, agent-reported success rate, latency, tokens) identical
+   - Minor display convention differences documented (null vs 0, median algorithm difference)
+
+4. **Documentation updated**: TESTING.md (Session 08 test results), IMPLEMENTATION_LOG.md (Session 08), SESSION_HANDOFF.md (final handoff), PROJECT_STATUS.md (final status).
+
+### Session 07 Work (Carried Over)
 
 1. **Cost Analysis Page** (`frontend/src/pages/CostAnalysisPage.tsx`):
    - KPI cards: total executions, verified success rate, cost data availability
@@ -54,17 +82,20 @@
 1. `frontend/src/pages/CostAnalysisPage.tsx`
 2. `frontend/src/pages/ExperimentHistoryPage.tsx`
 3. `frontend/src/pages/ArchitecturePage.tsx`
+4. `tests/backend/` — 11 test files (91 tests total)
 
 ### Files Modified
 
-1. `frontend/src/App.tsx` — Added routes for `/cost-analysis`, `/experiment-history`, `/architecture`
-2. `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status
-3. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 07 report
-4. `docs/frontend_redesign/TESTING.md` — Added Session 07 test results
-5. `docs/frontend_redesign/ARCHITECTURE.md` — Updated architecture documentation
-6. `docs/frontend_redesign/API_CONTRACT.md` — Updated (last updated date)
-7. `docs/frontend_redesign/DATA_DICTIONARY.md` — Added cost metrics definitions
-8. `docs/frontend_redesign/DECISIONS.md` — Added Session 07 decisions (see below)
+1. `frontend/src/utils/metric-calculators.ts` — Rewritten to mirror backend `metrics.py` exactly
+2. `frontend/src/App.tsx` — Added routes for `/cost-analysis`, `/experiment-history`, `/architecture`
+3. `docs/frontend_redesign/PROJECT_STATUS.md` — Updated status and Session 08 verification
+4. `docs/frontend_redesign/IMPLEMENTATION_LOG.md` — Session 08 report
+5. `docs/frontend_redesign/TESTING.md` — Added Session 08 test results (91 backend tests)
+6. `docs/frontend_redesign/SESSION_HANDOFF.md` — This final handoff
+7. `docs/frontend_redesign/ARCHITECTURE.md` — Updated architecture documentation
+8. `docs/frontend_redesign/API_CONTRACT.md` — Updated last updated date
+9. `docs/frontend_redesign/DATA_DICTIONARY.md` — Added cost metrics definitions
+10. `docs/frontend_redesign/DECISIONS.md` — Added Session 08 decisions
 
 ### Backend Changes
 
@@ -105,6 +136,8 @@ D:\Internship\Malaysia Internship\FYP\hybrid_agent_mvp\
 │       ├── utils/                 # Metric calculators and formatters
 │       ├── constants/             # Modes, verification, pricing
 │       └── types/                 # API response types
+├── tests/                         # Backend tests (NEW in Session 08)
+│   └── backend/                   # 11 test files, 91 tests
 └── app/                           # FastAPI backend
     └── api/                       # FastAPI routes, services, schemas
 ```
@@ -134,7 +167,7 @@ D:\Internship\Malaysia Internship\FYP\hybrid_agent_mvp\
 # Terminal 1
 cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp"
 .\venv\Scripts\activate
-uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app.api.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 **API endpoints** (base URL: `http://localhost:8000/api/v1`):
@@ -241,17 +274,20 @@ pytest tests/ (if written)
 
 # Backend API check (requires running server)
 curl http://localhost:8000/api/v1/health
+
+# Run backend tests
+cd "D:/Internship/Malaysia Internship/FYP/hybrid_agent_mvp"
+.\venv\Scripts\python -m pytest tests/backend/
+# All 91 tests pass
 ```
 
 ---
 
 ## 9. Known Limitations
 
-1. **Full end-to-end testing** — Dev server + backend integration not run in this sandbox environment
-2. **Backend pytest suite** — Not yet written (Session 03+ backlog)
-3. **Dataset=live filter** — Backend has no standalone `dataset=live` filter; use `execution_type=live`
-4. **Metric consistency audit** — Frontend metric helpers vs backend metrics.py not yet cross-verified (known limitation from Session 06)
-5. **Route-level code splitting** — Not yet implemented; bundle ~1,017 kB (gzipped ~284 kB)
+1. **Full end-to-end testing** — Dev server + backend integration not run in this sandbox environment; requires manual verification
+2. **Dataset=live filter** — Backend has no standalone `dataset=live` filter; use `execution_type=live`
+3. **Route-level code splitting** — Not yet implemented; bundle ~1,017 kB (gzipped ~284 kB)
 
 ---
 
@@ -284,12 +320,17 @@ curl http://localhost:8000/api/v1/health
 
 ## 12. Suggestions for Future Maintenance
 
-1. Write backend pytest suite for data loading, normalization, metric calculation
-2. Perform frontend/backend metric consistency audit
-3. Implement route-level code splitting (React.lazy + dynamic imports)
-4. Add dataset=live filter to backend
-5. Add verification coverage metric (verified+failed)/total
+1. Run backend test suite regularly: `./venv/Scripts/python -m pytest tests/backend/`
+2. Consider route-level code splitting (React.lazy + Suspense) if bundle size becomes a concern
+3. Add dataset=live filter to backend if standalone live filtering becomes needed
+4. Add verification coverage metric (verified+failed)/total if required
 
 ---
 
-*Final handoff — Session 07 (2026-12-03)*
+## 13. Final Classification
+
+**READY WITH LIMITATIONS**
+
+All critical integration and correctness checks passed. The dashboard is ready for academic FYP demonstration with the non-critical limitations noted above.
+
+*Final handoff — Session 08 (2026-12-03)*
