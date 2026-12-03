@@ -106,4 +106,24 @@ React Frontend ──HTTP/JSON──► FastAPI ──► CSV/JSONL Artifacts
 
 ---
 
-*Implemented and verified in Session 01 (2026-11-27)*
+## Session 07 — Cost Analysis, Experiment History & Architecture Pages
+
+### New Pages Implemented
+
+1. **Cost Analysis** (`/cost-analysis`) — Financial analytics dashboard for experimental cost data
+2. **Experiment History** (`/experiment-history`) — Dataset inventory and task definitions reference
+3. **Architecture** (`/architecture`) — Static architecture documentation (research agent + dashboard)
+
+### Research Integrity Enforcement (New)
+
+- Cost Analysis: Estimated vs actual cost distinguished; missing costs = N/A never $0; provider-level separation maintained
+- Experiment History: Dataset metadata verified from actual repository files; no fabricated dates/descriptions
+- Architecture: Clear distinction between research agent architecture and dashboard application architecture; no implied agent execution
+
+### Bundle Size Note
+
+Production JavaScript bundle: ~1,017 KB (gzipped: ~284 KB). Recharts and TanStack Query are the largest dependencies. Route-level code splitting could be added if needed.
+
+---
+
+*Implemented and verified in Session 01 (2026-11-27), updated Session 07 (2026-12-03)*

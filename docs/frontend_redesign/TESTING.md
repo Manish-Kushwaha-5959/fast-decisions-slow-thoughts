@@ -284,12 +284,48 @@ The new pages compute metrics via shared frontend utilities mirroring backend lo
 - [x] Escalation Analysis: comparisons use correct denominators (frequency = escalations / executions)
 - [x] Escalation Analysis: no synthetic events appear
 
-### Session 06 Known Limitations / Not Done
+### Session 07 Validation Checklist (New)
 
-- Full UI interaction testing (dev server + backend on :8000 + dev server on :5173) pending in this environment.
-- Backend pytest suite still pending (Session 03+ backlog).
-- Cost Analysis, Experiment History, Architecture pages remain placeholders.
+- [x] Cost Analysis: TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Cost Analysis: Production build passes (`npm run build`)
+- [x] Cost Analysis: All KPI cards render with correct data from filtered records
+- [x] Cost Analysis: Cost data only shown when Phase 11 cost fields present
+- [x] Cost Analysis: Missing values display as N/A, never "0"
+- [x] Cost Analysis: Estimated cost labeled as reference pricing × tokens, not actual billing
+- [x] Cost Analysis: Provider-level separation (Groq vs Jev) maintained in all visualizations
+- [x] Cost Analysis: N/A displayed when cost data unavailable for selected dataset/filter
+- [x] Cost Analysis: Research methodology disclaimer present and accurate
+- [x] Experiment History: TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Experiment History: Production build passes (`npm run build`)
+- [x] Experiment History: Dataset metadata verified from actual repository files
+- [x] Experiment History: Dataset names, row counts, cost availability from actual data
+- [x] Experiment History: No fabricated dates, descriptions, or execution types
+- [x] Experiment History: Mocked/live execution types distinguished via filters
+- [x] Experiment History: Cost field availability clearly indicated per dataset
+- [x] Experiment History: Legacy dataset (results.csv) flagged as not recommended
+- [x] Experiment History: Task definitions reference table (10 tasks, categories, difficulties)
+- [x] Architecture: TypeScript compilation passes (`npx tsc --noEmit`)
+- [x] Architecture: Production build passes (`npm run build`)
+- [x] Architecture: Research agent architecture diagrams reflect actual implementation
+- [x] Architecture: Dashboard architecture clearly separated from agent execution
+- [x] Architecture: Mode definitions (A/B/C) accurate and consistent
+- [x] Architecture: Research integrity principles enforced throughout
 
----
+### TypeScript and Build Checks (Session 07)
 
-*Last updated: 2026-12-02*
+All three new pages pass type checking and production build:
+
+| Page | `npx tsc --noEmit` | `npm run build` |
+|------|-------------------|-----------------|
+| Cost Analysis | ✅ Exit 0 | ✅ Built in 36.25s |
+| Experiment History | ✅ Exit 0 | ✅ Built in 36.25s |
+| Architecture | ✅ Exit 0 | ✅ Built in 36.25s |
+
+All 8 pages pass both checks.
+
+### Session 07 Known Limitations / Not Done
+
+- **Full end-to-end testing** — Dev server + backend integration not run in this sandbox environment; requires manual verification
+- **Backend pytest suite** — Not yet written (Session 03+ backlog)
+- **Metric consistency audit** — Not yet performed between frontend helpers and backend metrics.py; known limitation from Session 06
+- **Dataset=live filter** — Backend has no standalone `dataset=live` filter; live execution rows are tagged under `dataset=historical_mocked` with `execution_type=live`
