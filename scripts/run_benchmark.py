@@ -44,7 +44,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from agents.baseline_agent import BaselineAgent  # noqa: E402
 from agents.hybrid_agent import HybridAgent  # noqa: E402
-from evaluation.logger import ExperimentLogger  # noqa: E402
+from evaluation.logger import ExperimentLogger, IMPLEMENTATION_VERSION  # noqa: E402
 from evaluation.metrics import (
     extract_run_metrics,
     summarize_runs
@@ -183,9 +183,9 @@ def _tool_argument_list(task):
 
 
 def _baseline_responses(task):
-    """Mode A script: one tool call per expected tool, then final."""
+    """Mode A script: plan, one tool call per expected tool, then final."""
 
-    responses = []
+    responses = [_plan_response(task)]
 
     for tool_name, tool_args in _tool_argument_list(task):
         responses.append(json.dumps({
@@ -266,11 +266,11 @@ def _jev_sequence(task):
     return decisions
 
 
-def _run_mode_a_mocked(task):
+def _run_mode_a_mocked(task, max_iterations=5):
     agent = BaselineAgent(
         llm_client=FakeLLMClient(_baseline_responses(task)),
         registry=build_default_registry(),
-        max_iterations=5
+        max_iterations=max_iterations
     )
     try:
         return agent.run(task["description"])
@@ -278,13 +278,15 @@ def _run_mode_a_mocked(task):
         agent.close()
 
 
-def _run_modes_bc_mocked(task, enable_escalation):
+def _run_modes_bc_mocked(task, enable_escalation, max_iterations=5,
+                         escalate_before_completion=False):
     agent = HybridAgent(
         llm_client=FakeLLMClient(_hybrid_responses(task)),
         jev_client=FakeJevClient(_jev_sequence(task)),
         registry=build_default_registry(),
-        max_iterations=5,
-        enable_escalation=enable_escalation
+        max_iterations=max_iterations,
+        enable_escalation=enable_escalation,
+        escalate_before_completion=escalate_before_completion
     )
     try:
         return agent.run(task["description"])
@@ -334,25 +336,63 @@ class BenchmarkRunner:
         tasks_path=None,
         logger=None,
         execution_type="mocked",
-        max_iterations=5
+        max_iterations=5,
+        escalate_before_completion=False,
+        implementation_version=IMPLEMENTATION_VERSION
     ):
         self.tasks = load_tasks(tasks_path)
         self.verifier = TaskVerifier()
         self.logger = logger or ExperimentLogger()
         self.execution_type = execution_type
         self.max_iterations = max_iterations
+        self.escalate_before_completion = escalate_before_completion
+        self.implementation_version = implementation_version
         self.economic_calculator = EconomicMetricsCalculator()
+
+    def _safeguard_config(self, mode):
+        """JSON config stamp recorded with every run of this campaign."""
+        return json.dumps(
+            {
+                "implementation_version": self.implementation_version,
+                "mode": mode,
+                "max_iterations_tool_budget": self.max_iterations,
+                "max_identical_calls": 2,
+                "escalate_before_completion": bool(
+                    self.escalate_before_completion and mode == "C"
+                ),
+                "shared_safeguards": [
+                    "specification_validation",
+                    "allowed_tool_filtering",
+                    "ticket_authorisation",
+                    "evidence_completion_gate",
+                    "repeated_call_guard",
+                    "independent_verification",
+                ],
+            },
+            sort_keys=True,
+        )
 
     def execute_task(self, task, mode, repetition=1):
         """Run one task in one mode; return the raw execution record."""
 
         if self.execution_type == "live":
-            execution = _run_live(task, mode, self.max_iterations)
+            execution = _run_live(
+                task, mode, self.max_iterations,
+                escalate_before_completion=(
+                    self.escalate_before_completion and mode == "C"
+                ),
+            )
         elif mode == "A":
-            execution = _run_mode_a_mocked(task)
+            execution = _run_mode_a_mocked(
+                task, max_iterations=self.max_iterations
+            )
         else:
             execution = _run_modes_bc_mocked(
-                task, enable_escalation=(mode == "C")
+                task, enable_escalation=(mode == "C"),
+                max_iterations=self.max_iterations,
+                escalate_before_completion=(
+                    self.escalate_before_completion and mode == "C"
+                ),
             )
 
         return execution.to_dict()
@@ -457,7 +497,9 @@ class BenchmarkRunner:
             raw_execution=raw_execution,
             repetition=repetition,
             execution_type=self.execution_type,
-            error=error
+            error=error,
+            implementation_version=self.implementation_version,
+            safeguard_config=self._safeguard_config(mode)
         )
 
     def run_benchmark(self, modes, tasks=None, repetitions=1):
@@ -763,6 +805,11 @@ def main():
         "--threshold-analysis", action="store_true",
         help="Print Mode C threshold analysis after the summary."
     )
+    parser.add_argument(
+        "--escalate-before-completion", action="store_true",
+        help="Mode C: evaluate tool-selection escalation before the "
+             "completion break (default off; recorded in safeguard_config)."
+    )
 
     args = parser.parse_args()
 
@@ -789,7 +836,8 @@ def main():
         tasks_path=args.tasks,
         logger=logger,
         execution_type=execution_type,
-        max_iterations=args.max_iterations
+        max_iterations=args.max_iterations,
+        escalate_before_completion=args.escalate_before_completion
     )
 
     print(

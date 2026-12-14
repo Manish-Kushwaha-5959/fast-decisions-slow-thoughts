@@ -3,19 +3,43 @@ import json
 
 def build_baseline_system_prompt(
     tool_schemas: list[dict],
-    max_iterations: int
+    max_iterations: int,
+    task_specification: dict | None = None
 ) -> str:
     """
     System prompt for the LLM-only baseline.
 
-    The LLM controls planning, tool selection, argument generation,
-    and task-completion decisions.
+    The LLM controls tool selection, argument generation, and
+    task-completion decisions within the shared task specification:
+    allowed-tool filtering and the evidence-based completion gate are
+    deterministic safeguards enforced by the agent loop, not by Jev.
+    When a specification is supplied, only its allowed tools are
+    advertised.
     """
+
+    if task_specification is not None:
+        allowed = set(task_specification.get("allowed_tools", []))
+        tool_schemas = [
+            schema for schema in tool_schemas
+            if schema.get("function", {}).get("name") in allowed
+        ]
 
     tools_json = json.dumps(
         tool_schemas,
         indent=2
     )
+
+    specification_section = ""
+    if task_specification is not None:
+        specification_section = f"""
+TASK SPECIFICATION:
+{json.dumps(task_specification, indent=2, ensure_ascii=False)}
+
+Only tools in allowed_tools may be used. A final response is accepted
+only after every tool in required_tools has executed successfully
+with valid evidence; repeated identical tool calls are stopped by a
+deterministic guard.
+"""
 
     return f"""
 You are an AI customer-support agent.
@@ -34,7 +58,7 @@ You are responsible for ALL agent control decisions:
 AVAILABLE TOOLS:
 
 {tools_json}
-
+{specification_section}
 CONTROL RULES:
 
 - Use only the tools listed above.

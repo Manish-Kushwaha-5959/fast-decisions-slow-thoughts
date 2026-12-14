@@ -51,8 +51,18 @@ CSV_FIELDS = [
     # Cost summary (per-mode aggregates carried alongside the run row
     # so each record is self-describing; computed by the runner).
     "cost_per_successful_task", "cost_per_failed_task",
-    "groq_cost_contribution", "jev_cost_contribution"
+    "groq_cost_contribution", "jev_cost_contribution",
+    # Day 1 safeguarded campaign versioning (additive; historical
+    # files without these columns are never appended to — see the
+    # header guard in _append_csv).
+    "implementation_version", "safeguard_config"
 ]
+
+# Implementation version stamped on records written by the Day 1
+# safeguarded runners. Historical records predate this field and are
+# distinguishable by its absence (JSONL) / emptiness (new-campaign CSV).
+IMPLEMENTATION_VERSION = "safeguarded_v2"
+LEGACY_IMPLEMENTATION_VERSION = "original_v1"
 
 
 class ExperimentLogger:
@@ -79,7 +89,13 @@ class ExperimentLogger:
             ) + "\n")
 
     def _append_csv(self, row: dict) -> None:
-        """Append one flat row to the CSV, writing the header once."""
+        """Append one flat row to the CSV, writing the header once.
+
+        Raises if an existing file's header differs from the current
+        schema — appending current-schema rows to a legacy-schema file
+        previously corrupted column alignment (Day 1 audit §5). New
+        campaigns must use a new output directory.
+        """
 
         self.csv_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -87,6 +103,20 @@ class ExperimentLogger:
             not self.csv_path.exists()
             or self.csv_path.stat().st_size == 0
         )
+
+        if not write_header:
+            with self.csv_path.open(
+                "r", newline="", encoding="utf-8"
+            ) as existing:
+                existing_header = next(csv.reader(existing), [])
+            if existing_header != CSV_FIELDS:
+                raise ValueError(
+                    f"Refusing to append to {self.csv_path}: existing "
+                    f"CSV header {existing_header} does not match the "
+                    f"current schema {CSV_FIELDS}. Use a new campaign "
+                    "output directory instead of modifying historical "
+                    "experiment files."
+                )
 
         with self.csv_path.open("a", newline="", encoding="utf-8") as file:
             writer = csv.DictWriter(
@@ -122,7 +152,9 @@ class ExperimentLogger:
         raw_execution: Optional[dict] = None,
         repetition: int = 1,
         execution_type: str = "mocked",
-        error: Optional[str] = None
+        error: Optional[str] = None,
+        implementation_version: str = "",
+        safeguard_config: str = ""
     ) -> dict:
         """
         Append one benchmark run record.
@@ -193,7 +225,13 @@ class ExperimentLogger:
             ),
             "cost_per_failed_task": metrics.get("cost_per_failed_task"),
             "groq_cost_contribution": metrics.get("groq_cost_contribution"),
-            "jev_cost_contribution": metrics.get("jev_cost_contribution")
+            "jev_cost_contribution": metrics.get("jev_cost_contribution"),
+            # Day 1 versioning: which agent implementation produced
+            # this row, and the safeguard configuration in force.
+            # Empty by default for legacy callers; the safeguarded
+            # runners stamp IMPLEMENTATION_VERSION explicitly.
+            "implementation_version": implementation_version,
+            "safeguard_config": safeguard_config
         }
 
         record = dict(row)
@@ -214,7 +252,9 @@ class ExperimentLogger:
         run_id: str,
         raw_execution: Optional[dict] = None,
         repetition: int = 1,
-        error: Optional[str] = None
+        error: Optional[str] = None,
+        implementation_version: str = "",
+        safeguard_config: str = ""
     ) -> dict:
         """Append one LIVE run record (the canonical live destination).
 
@@ -236,7 +276,9 @@ class ExperimentLogger:
             raw_execution=raw_execution,
             repetition=repetition,
             execution_type="live",
-            error=error
+            error=error,
+            implementation_version=implementation_version,
+            safeguard_config=safeguard_config
         )
 
     def count_records(self) -> int:

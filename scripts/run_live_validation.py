@@ -28,6 +28,7 @@ Usage:
 """
 
 import argparse
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -37,7 +38,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from evaluation.economic_metrics import EconomicMetricsCalculator  # noqa: E402
-from evaluation.logger import ExperimentLogger  # noqa: E402
+from evaluation.logger import ExperimentLogger, IMPLEMENTATION_VERSION  # noqa: E402
 from evaluation.metrics import extract_run_metrics, summarize_runs  # noqa: E402
 from evaluation.task_verifier import TaskVerifier, load_tasks  # noqa: E402
 from scripts.run_benchmark import _run_live  # noqa: E402
@@ -207,6 +208,16 @@ def main():
                 repetition=1,
                 execution_type="live",
                 error=error,
+                implementation_version=IMPLEMENTATION_VERSION,
+                safeguard_config=json.dumps({
+                    "implementation_version": IMPLEMENTATION_VERSION,
+                    "mode": mode,
+                    "max_iterations_tool_budget": args.max_iterations,
+                    "max_identical_calls": 2,
+                    "escalate_before_completion": bool(
+                        mode_escalate_before_completion
+                    ),
+                }, sort_keys=True),
             )
 
             results[mode].append({

@@ -11,6 +11,7 @@ from agents.prompts import (
     build_hybrid_planning_prompt,
     build_hybrid_final_prompt
 )
+from agents.specification import validate_task_specification
 from config.settings import settings
 from models.jev_client import JevClient
 from models.llm_client import GroqLLMClient
@@ -181,123 +182,16 @@ class HybridAgent:
     ) -> dict:
         """
         Validate the planner's task specification before execution.
+
+        Delegates to the shared implementation in
+        ``agents.specification`` so all modes enforce identical rules.
         """
+        return validate_task_specification(
+            specification=specification,
+            available_tools=available_tools,
+            task=task
+        )
 
-        if not isinstance(specification, dict):
-            raise ValueError(
-                "Task specification must be a JSON object."
-            )
-
-        required_fields = {
-            "objective",
-            "required_outcomes",
-            "allowed_tools",
-            "required_tools",
-            "completion_criteria"
-        }
-
-        if set(specification.keys()) != required_fields:
-            raise ValueError(
-                "Task specification must contain exactly: "
-                f"{sorted(required_fields)}"
-            )
-
-        objective = specification["objective"]
-        outcomes = specification["required_outcomes"]
-        allowed_tools = specification["allowed_tools"]
-        required_tools = specification["required_tools"]
-        criteria = specification["completion_criteria"]
-
-        if not isinstance(objective, str) or not objective.strip():
-            raise ValueError("Task objective must be a non-empty string.")
-
-        if (
-            not isinstance(outcomes, list)
-            or not outcomes
-            or not all(
-                isinstance(item, str) and item.strip()
-                for item in outcomes
-            )
-        ):
-            raise ValueError(
-                "required_outcomes must be a non-empty list of strings."
-            )
-
-        if (
-            not isinstance(allowed_tools, list)
-            or not all(
-                isinstance(item, str) and item in available_tools
-                for item in allowed_tools
-            )
-        ):
-            raise ValueError(
-                "allowed_tools contains an invalid or unregistered tool."
-            )
-
-        if len(allowed_tools) != len(set(allowed_tools)):
-            raise ValueError("allowed_tools must not contain duplicates.")
-
-        if (
-            not isinstance(required_tools, list)
-            or not all(
-                isinstance(item, str) and item.strip()
-                for item in required_tools
-            )
-        ):
-            raise ValueError(
-                "required_tools must be a list of strings."
-            )
-
-        # Every required tool must be among the allowed tools.
-        for tool in required_tools:
-            if tool not in allowed_tools:
-                raise ValueError(
-                    "Required tool is not in allowed_tools: "
-                    f"{tool}"
-                )
-
-        if (
-            not isinstance(criteria, list)
-            or not criteria
-            or not all(
-                isinstance(item, str) and item.strip()
-                for item in criteria
-            )
-        ):
-            raise ValueError(
-                "completion_criteria must be a non-empty list of strings."
-            )
-
-        # Creating a support ticket is a state-changing action.
-        # Require explicit user authorisation independently of
-        # the planner's interpretation.
-        if "create_support_ticket" in allowed_tools:
-            explicit_ticket_request = re.search(
-                r"\b(create|open|raise|file|submit|log)\b"
-                r".{0,50}\b(ticket|support ticket)\b"
-                r"|\b(ticket|support ticket)\b"
-                r".{0,50}\b(create|open|raise|file|submit|log)\b",
-                task,
-                flags=re.IGNORECASE
-            )
-
-            if not explicit_ticket_request:
-                raise ValueError(
-                    "Support-ticket creation was not explicitly "
-                    "requested by the user."
-                )
-
-        return {
-            "objective": objective.strip(),
-            "required_outcomes": [
-                item.strip() for item in outcomes
-            ],
-            "allowed_tools": allowed_tools.copy(),
-            "required_tools": [item.strip() for item in required_tools],
-            "completion_criteria": [
-                item.strip() for item in criteria
-            ]
-        }
 
 
     def run(self, task: str) -> HybridAgentRunResult:

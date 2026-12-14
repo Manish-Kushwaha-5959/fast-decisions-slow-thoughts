@@ -302,22 +302,15 @@ class EconomicMetricsCalculator:
         return task
 
     def _calculate_escalation_cost(self, execution_metrics: dict, mode: str) -> float:
-        """Estimate cost of Groq advisory reviews in Mode C escalations."""
-        if mode != "C":
-            return 0.0
-        escalation_count = execution_metrics.get("escalation_count") or 0
-        if not escalation_count:
-            return 0.0
-        # Advisory review token estimate (conservative; real usage would
-        # come from the escalation LLM call records).
-        escalation_input = 10
-        escalation_output = 5
-        pricing = self.pricing.get_pricing_for_provider("groq")
-        if pricing is None:
-            return 0.0
-        return pricing.calculate_cost(
-            escalation_input, escalation_output
-        ) * escalation_count
+        """Additional escalation cost beyond recorded LLM usage.
+
+        Day 1 fix: real escalation-review tokens are already recorded
+        in the run's LLM totals by ``ControlLoop._record_escalation_usage``
+        and priced via the normal Groq token cost. The previous
+        synthetic 10-in/5-out-per-escalation add-on double-counted
+        Mode C cost, so no additional amount is added here.
+        """
+        return 0.0
 
     def aggregate_economic_metrics(
         self,

@@ -32,7 +32,9 @@ execution reliable.
 | `tools/service_status.py` | `check_service_status(service)` — fixed simulated status lookup. |
 | `tools/ticket_manager.py` | `create_support_ticket(issue, priority)` — in-memory ticket creation (sequential IDs, reset between runs). |
 | `agents/prompts.py` | All prompt builders: baseline, hybrid planning, hybrid argument, hybrid final, escalation review (tool + completion). |
-| `agents/baseline_agent.py` | Mode A. `BaselineAgent.run()`; Groq controls everything. |
+| `agents/baseline_agent.py` | Mode A (safeguarded, Day 1). `BaselineAgent.run()`; Groq controls selection/arguments/completion proposals within the shared specification. |
+| `agents/specification.py` | Shared task-specification validation + ticket authorisation (all modes; extracted from `HybridAgent`). |
+| `agents/evidence.py` | Shared evidence predicates + call signatures (all modes; extracted from `ControlLoop`). The verifier keeps its own independent copy. |
 | `agents/control_loop.py` | Mode B/C execution loop. Jev controls selection/completion/loop/progress; Mode C escalates uncertain decisions to Groq. |
 | `agents/escalation_agent.py` | Mode C. Threshold checks (`tool_selection_required`, `completion_required`) and advisory Groq reviews (`escalate_tool_selection`, `escalate_completion`). |
 | `agents/hybrid_agent.py` | Mode B/C orchestrator: planning → control loop → final response; builds the `EscalationAgent` when escalation is enabled. |
@@ -47,16 +49,27 @@ execution reliable.
 
 ```
 registry.reset_state()
-build system prompt (tool schemas + max_iterations) + initial user message
-for iteration in range(max_iterations):
+Phase 1 (shared with B/C): Groq planning -> validate_task_specification()
+    (allowed_tools, required_tools, ticket authorisation); failure ->
+    "planning_error", no tools executed
+build system prompt (allowed tools only + specification) + initial user message
+loop (tool-call budget = max_iterations; invalid-action retries capped
+separately and not charged to the tool budget):
     llm.generate(messages)                          # one Groq call per step
     parse action JSON:
-        "final"     -> set final_response, success, stop ("llm_decided_complete")
-        "tool_call" -> registry.execute(tool_name, arguments)   # Groq-chosen
-                        append assistant + tool-result messages
-        invalid     -> nudge model, continue
-if the loop ends without "final": "maximum_iterations_reached"
+        "final"     -> accepted only if required_tools evidence gate passes
+                       ("llm_decided_complete" / "required_tools_not_fulfilled")
+        "tool_call" -> authorisation check (allowed_tools + ticket gate)
+                       -> repeated-call guard (max_identical_calls=2)
+                       -> registry.execute(tool_name, arguments)
+        invalid     -> nudge model, continue (bounded)
+if tool budget exhausted without "final": "maximum_iterations_reached"
 ```
+
+Day 1 note: pre-safeguard Mode A had no planning/specification, gate, or
+repeated-call guard, and its budget counted decisions including `final`.
+Records from safeguarded runs carry `implementation_version="safeguarded_v2"`;
+historical records are untouched and lack the field.
 
 ### 3.2 Modes B/C — `HybridAgent.run(task)`
 

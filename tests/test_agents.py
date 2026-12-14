@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 from agents.baseline_agent import BaselineAgent
@@ -30,8 +31,25 @@ class FakeLLMClient:
         pass
 
 
+def _plan_response(allowed_tools, required_tools):
+    """Scripted planning response (shared safeguard, Day 1)."""
+    return json.dumps({
+        "plan": "Execute the required tool and report the result.",
+        "task_specification": {
+            "objective": "Satisfy the user request.",
+            "required_outcomes": ["The requested outcome is achieved."],
+            "allowed_tools": list(allowed_tools),
+            "required_tools": list(required_tools),
+            "completion_criteria": [
+                "Required tools executed with valid evidence."
+            ],
+        },
+    })
+
+
 def test_baseline_returns_final_response():
     llm = FakeLLMClient([
+        _plan_response([], []),
         """
         {
             "action": "final",
@@ -57,6 +75,7 @@ def test_baseline_returns_final_response():
 
 def test_baseline_executes_tool_then_returns_final():
     llm = FakeLLMClient([
+        _plan_response(["check_service_status"], ["check_service_status"]),
         """
         {
             "action": "tool_call",
@@ -104,21 +123,21 @@ def test_baseline_executes_tool_then_returns_final():
     assert result.iterations == 2
 
 
-def test_baseline_handles_tool_execution_error():
+def test_baseline_blocks_unauthorized_tool():
+    # Day 1: an unregistered/unauthorised tool is rejected before
+    # execution and the run terminates unsuccessfully. (Pre-Day-1
+    # behaviour executed it, recorded an error, and still reported
+    # success on an ensuing "final" — that defect is fixed.)
     llm = FakeLLMClient([
+        _plan_response(
+            ["check_service_status"], ["check_service_status"]
+        ),
         """
         {
             "action": "tool_call",
             "tool_name": "unknown_tool",
             "arguments": {},
             "decision_summary": "Attempt an unknown tool."
-        }
-        """,
-        """
-        {
-            "action": "final",
-            "response": "I could not access that tool.",
-            "decision_summary": "The tool was unavailable."
         }
         """
     ])
@@ -130,13 +149,14 @@ def test_baseline_handles_tool_execution_error():
 
     result = agent.run("Check something.")
 
-    assert len(result.tool_calls) == 1
-    assert result.tool_calls[0]["execution_status"] == "error"
-    assert result.success is True
+    assert result.success is False
+    assert result.termination_reason == "unauthorized_tool_selection"
+    assert len(result.tool_calls) == 0
 
 
 def test_baseline_stops_at_iteration_limit():
     llm = FakeLLMClient([
+        _plan_response(["check_service_status"], ["check_service_status"]),
         """
         {
             "action": "tool_call",
@@ -156,6 +176,17 @@ def test_baseline_stops_at_iteration_limit():
             },
             "decision_summary": "Check email."
         }
+        """,
+        # Third tool_call exceeds the 2-tool budget: not executed.
+        """
+        {
+            "action": "tool_call",
+            "tool_name": "check_service_status",
+            "arguments": {
+                "service": "internet"
+            },
+            "decision_summary": "Check internet."
+        }
         """
     ])
 
@@ -168,7 +199,7 @@ def test_baseline_stops_at_iteration_limit():
     result = agent.run("Check multiple services.")
 
     assert result.success is False
-    assert result.iterations == 2
+    assert result.iterations == 3
 
     assert (
         result.termination_reason
@@ -180,6 +211,7 @@ def test_baseline_stops_at_iteration_limit():
 
 def test_baseline_handles_invalid_json():
     llm = FakeLLMClient([
+        _plan_response(["check_service_status"], ["check_service_status"]),
         "This is not valid JSON."
     ])
 

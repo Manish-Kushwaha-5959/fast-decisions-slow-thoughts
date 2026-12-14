@@ -862,7 +862,10 @@ class TestMockedScripts:
     def test_baseline_responses_end_with_final(self):
         responses = _baseline_responses(BASE_TASK)
 
-        assert json.loads(responses[0])["action"] == "tool_call"
+        # Day 1 safeguarded Mode A: script starts with the shared
+        # planning response, then tool_call(s), then final.
+        assert "task_specification" in json.loads(responses[0])
+        assert json.loads(responses[1])["action"] == "tool_call"
         assert json.loads(responses[-1])["action"] == "final"
 
     def test_hybrid_responses_start_with_plan(self):
@@ -950,9 +953,10 @@ class TestBenchmarkRunner:
         execution = runner.execute_task(runner.tasks[0], "A")
 
         assert execution["success"] is True
-        # Mode A on a single-tool task makes 2 LLM calls (tool_call +
-        # final), each scripted with the fake client's 15-token total.
-        assert execution["llm_total_tokens"] == 30
+        # Day 1 safeguarded Mode A on a single-tool task makes 3 LLM
+        # calls (shared planning + tool_call + final), each scripted
+        # with the fake client's 15-token total.
+        assert execution["llm_total_tokens"] == 45
 
     def test_failed_run_is_recorded_not_raised(self, runner):
         """A task whose agent errors stays in the results as unverifiable."""

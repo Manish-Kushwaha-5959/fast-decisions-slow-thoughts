@@ -10,6 +10,12 @@ from tools.registry import (
     ToolExecutionError
 )
 from agents.prompts import build_hybrid_argument_prompt
+from agents.evidence import (
+    call_signature as _shared_call_signature,
+    get_fulfilled_required_tools as _shared_get_fulfilled,
+    has_valid_evidence as _shared_has_valid_evidence,
+    required_tools_fulfilled as _shared_required_fulfilled,
+)
 
 if TYPE_CHECKING:
     from agents.escalation_agent import EscalationAgent
@@ -119,16 +125,8 @@ class ControlLoop:
 
     @staticmethod
     def _call_signature(tool_name: str, arguments: dict) -> str:
-        return json.dumps(
-            {
-                "tool_name": tool_name,
-                "arguments": arguments
-            },
-            sort_keys=True,
-            ensure_ascii=False
-        )
+        return _shared_call_signature(tool_name, arguments)
 
-    
     @staticmethod
     def _has_valid_evidence(
         tool_name: str,
@@ -137,46 +135,11 @@ class ControlLoop:
     ) -> bool:
         """
         Check whether a successful tool execution produced useful,
-        structurally valid evidence.
+        structurally valid evidence. Delegates to agents.evidence.
         """
-
-        if execution_status != "success":
-            return False
-
-        if not isinstance(tool_result, dict):
-            return False
-
-        if "error" in tool_result:
-            return False
-
-        if tool_name == "check_service_status":
-            return (
-                isinstance(tool_result.get("service"), str)
-                and bool(tool_result["service"].strip())
-                and tool_result.get("status")
-                in {"operational", "degraded", "outage"}
-                and tool_result.get("source") == "local_simulation"
-            )
-
-        if tool_name == "search_knowledge_base":
-            results = tool_result.get("results")
-
-            return (
-                isinstance(results, list)
-                and len(results) > 0
-                and tool_result.get("result_count", 0) > 0
-            )
-
-        if tool_name == "create_support_ticket":
-            return (
-                isinstance(tool_result.get("ticket_id"), str)
-                and bool(tool_result["ticket_id"])
-                and tool_result.get("status") == "created"
-                and tool_result.get("simulation") is True
-            )
-
-        # Generic fallback for future registered tools.
-        return bool(tool_result)
+        return _shared_has_valid_evidence(
+            tool_name, execution_status, tool_result
+        )
 
     @staticmethod
     def _get_fulfilled_required_tools(
@@ -184,21 +147,7 @@ class ControlLoop:
         tool_history: list[dict]
     ) -> list[str]:
         """Return required tools that have produced valid evidence."""
-
-        fulfilled = set()
-
-        for call in tool_history:
-            if ControlLoop._has_valid_evidence(
-                call["tool_name"],
-                call["execution_status"],
-                call["result"]
-            ):
-                fulfilled.add(call["tool_name"])
-
-        return [
-            tool for tool in required_tools
-            if tool in fulfilled
-        ]
+        return _shared_get_fulfilled(required_tools, tool_history)
 
     def _required_tools_fulfilled(
         self,
@@ -206,23 +155,10 @@ class ControlLoop:
         tool_history: list[dict]
     ) -> bool:
         """
-        True only when every mandatory tool has executed successfully
-        and produced structurally valid evidence.
-
-        An empty required_tools list imposes no evidence requirement
-        and therefore returns True; the Jev completion probability
-        remains the sole completion signal for such tasks.
+        True only when every mandatory tool has produced valid evidence.
+        An empty required_tools list returns True (see agents.evidence).
         """
-        if not required_tools:
-            return True
-
-        fulfilled = self._get_fulfilled_required_tools(
-            required_tools,
-            tool_history
-        )
-
-        return len(fulfilled) == len(required_tools)
-
+        return _shared_required_fulfilled(required_tools, tool_history)
 
     def _record_jev_usage(self, result, decision):
         result.jev_input_tokens += decision.input_tokens

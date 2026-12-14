@@ -12,9 +12,18 @@ from tools.registry import (
     build_default_registry
 )
 
+from agents.evidence import (
+    call_signature,
+    required_tools_fulfilled
+)
 from agents.prompts import (
     build_baseline_system_prompt,
+    build_hybrid_planning_prompt,
     build_initial_user_message
+)
+from agents.specification import (
+    assert_tool_authorised,
+    validate_task_specification
 )
 
 
@@ -37,6 +46,13 @@ class AgentRunResult:
 
     termination_reason: str = ""
 
+    # Day 1 safeguarded Mode A: shared planning/specification outputs
+    # and the invalid-action retry counter (defaults keep historical
+    # result construction backward-compatible).
+    plan: str = ""
+    task_specification: dict = field(default_factory=dict)
+    invalid_action_retries: int = 0
+
     def to_dict(self) -> dict:
         return {
             "task": self.task,
@@ -56,32 +72,51 @@ class AgentRunResult:
             "total_latency_seconds": round(
                 self.total_latency_seconds, 4
             ),
-            "termination_reason": self.termination_reason
+            "termination_reason": self.termination_reason,
+            "plan": self.plan,
+            "task_specification": self.task_specification,
+            "invalid_action_retries": self.invalid_action_retries
         }
 
 
 class BaselineAgent:
     """
-    LLM-only customer-support agent.
+    LLM-only customer-support agent (Mode A, safeguarded).
 
     The Groq LLM controls:
-    - Tool selection
+    - Tool selection (within the specification's allowed_tools)
     - Tool argument generation
     - Continuation decisions
-    - Task completion decisions
+    - Completion proposals
 
-    No Jev decisions are used in this agent.
+    No Jev decisions are used in this agent. Deterministic safeguards
+    shared with Modes B and C (specification validation, allowed-tool
+    and ticket-authorisation checks, evidence-based completion gate,
+    repeated-call guard, tool-call iteration budget) are enforced by
+    this loop before execution / before accepting completion.
     """
 
     def __init__(
         self,
         llm_client: Optional[GroqLLMClient] = None,
         registry: Optional[ToolRegistry] = None,
-        max_iterations: int = 5
+        max_iterations: int = 5,
+        max_identical_calls: int = 2,
+        max_invalid_action_retries: Optional[int] = None
     ):
         if max_iterations < 1:
             raise ValueError(
                 "max_iterations must be at least 1."
+            )
+
+        if max_identical_calls < 1:
+            raise ValueError(
+                "max_identical_calls must be at least 1."
+            )
+
+        if max_invalid_action_retries is not None and max_invalid_action_retries < 0:
+            raise ValueError(
+                "max_invalid_action_retries must be at least 0."
             )
 
         self.llm = llm_client or GroqLLMClient()
@@ -91,6 +126,15 @@ class BaselineAgent:
         )
 
         self.max_iterations = max_iterations
+        self.max_identical_calls = max_identical_calls
+        # Invalid-action retries do not consume the tool-call budget;
+        # they are bounded separately (default: same value as the
+        # tool budget), guaranteeing the loop always terminates.
+        self.max_invalid_action_retries = (
+            max_iterations
+            if max_invalid_action_retries is None
+            else max_invalid_action_retries
+        )
 
     @staticmethod
     def _parse_action(content: str) -> dict:
@@ -145,6 +189,12 @@ class BaselineAgent:
 
         return action
 
+    def _record_llm_usage(self, result: AgentRunResult, response) -> None:
+        result.llm_input_tokens += response.input_tokens
+        result.llm_output_tokens += response.output_tokens
+        result.llm_total_tokens += response.total_tokens
+        result.llm_latency_seconds += response.latency_seconds
+
     def run(self, task: str) -> AgentRunResult:
         """
         Execute one customer-support task.
@@ -159,20 +209,6 @@ class BaselineAgent:
 
         self.registry.reset_state()
 
-        messages = [
-            {
-                "role": "system",
-                "content": build_baseline_system_prompt(
-                    tool_schemas=self.registry.get_llm_tool_schemas(),
-                    max_iterations=self.max_iterations
-                )
-            },
-            {
-                "role": "user",
-                "content": build_initial_user_message(task)
-            }
-        ]
-
         result = AgentRunResult(
             task=task,
             final_response="",
@@ -181,9 +217,90 @@ class BaselineAgent:
 
         run_start = time.perf_counter()
 
-        for iteration in range(self.max_iterations):
+        # Phase 1 (shared safeguard): LLM planning + specification
+        # validation, identical to Modes B/C. Failure executes no tools.
+        available_tools = self.registry.get_tool_descriptions()
 
-            result.iterations = iteration + 1
+        try:
+            planning_response = self.llm.generate(
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are the task-planning component of a "
+                            "customer-support agent. Return a valid "
+                            "structured task specification."
+                        )
+                    },
+                    {
+                        "role": "user",
+                        "content": build_hybrid_planning_prompt(
+                            task=task,
+                            available_tools=available_tools
+                        )
+                    }
+                ],
+                response_format={"type": "json_object"}
+            )
+
+            self._record_llm_usage(result, planning_response)
+
+            planning_data = self._parse_action(planning_response.content)
+
+            plan = planning_data.get("plan")
+            specification = planning_data.get("task_specification")
+
+            if not isinstance(plan, str) or not plan.strip():
+                raise ValueError("LLM did not provide a usable plan.")
+
+            result.plan = plan.strip()
+            result.task_specification = validate_task_specification(
+                specification=specification,
+                available_tools=available_tools,
+                task=task
+            )
+
+        except Exception as exc:
+            result.termination_reason = "planning_error"
+            result.final_response = (
+                f"The planning stage could not be completed: {exc}"
+            )
+            result.total_latency_seconds = (
+                time.perf_counter() - run_start
+            )
+            return result
+
+        required_tools = result.task_specification.get("required_tools", [])
+
+        messages = [
+            {
+                "role": "system",
+                "content": build_baseline_system_prompt(
+                    tool_schemas=self.registry.get_llm_tool_schemas(),
+                    max_iterations=self.max_iterations,
+                    task_specification=result.task_specification
+                )
+            },
+            {
+                "role": "user",
+                "content": build_initial_user_message(task)
+            }
+        ]
+
+        call_counts: dict[str, int] = {}
+        decisions = 0
+        # Hard safety bound: tool decisions + one finalisation
+        # decision + bounded invalid-action retries.
+        max_decisions = (
+            self.max_iterations
+            + 1
+            + self.max_invalid_action_retries
+        )
+
+        while decisions < max_decisions:
+
+            decisions += 1
+            result.iterations = decisions
 
             # Ask the LLM to make the next control decision.
             llm_response = self.llm.generate(
@@ -191,21 +308,7 @@ class BaselineAgent:
                 response_format={"type": "json_object"}
             )
 
-            result.llm_input_tokens += (
-                llm_response.input_tokens
-            )
-
-            result.llm_output_tokens += (
-                llm_response.output_tokens
-            )
-
-            result.llm_total_tokens += (
-                llm_response.total_tokens
-            )
-
-            result.llm_latency_seconds += (
-                llm_response.latency_seconds
-            )
+            self._record_llm_usage(result, llm_response)
 
             # Parse the LLM's structured action.
             try:
@@ -232,15 +335,39 @@ class BaselineAgent:
                     final_response = ""
 
                 result.final_response = final_response
-                result.success = bool(final_response.strip())
 
-                result.termination_reason = (
-                    "llm_decided_complete"
-                )
+                # Shared evidence gate: completion is accepted only
+                # when every required tool produced valid evidence
+                # (vacuously true when required_tools is empty).
+                if required_tools_fulfilled(
+                    required_tools, result.tool_calls
+                ):
+                    result.success = bool(final_response.strip())
+                    result.termination_reason = (
+                        "llm_decided_complete"
+                    )
+                else:
+                    result.success = False
+                    result.termination_reason = (
+                        "required_tools_not_fulfilled"
+                    )
 
                 break
 
             if action_type != "tool_call":
+
+                result.invalid_action_retries += 1
+
+                if result.invalid_action_retries > self.max_invalid_action_retries:
+                    result.termination_reason = (
+                        "invalid_action_limit_reached"
+                    )
+                    result.final_response = (
+                        "I could not complete the request because the "
+                        "language model repeatedly returned invalid "
+                        "actions."
+                    )
+                    break
 
                 messages.append({
                     "role": "assistant",
@@ -258,6 +385,27 @@ class BaselineAgent:
 
                 continue
 
+            # Tool-call budget: counts executions, not decisions.
+            # A further tool_call beyond the budget is not executed;
+            # a final decision remains available (handled above).
+            if len(result.tool_calls) >= self.max_iterations:
+                result.termination_reason = (
+                    "maximum_iterations_reached"
+                )
+                result.final_response = (
+                    "I could not complete the request within "
+                    f"the limit of {self.max_iterations} tool calls. "
+                    "Here is the information gathered so far: "
+                    + json.dumps(
+                        [
+                            call["result"]
+                            for call in result.tool_calls
+                        ],
+                        ensure_ascii=False
+                    )
+                )
+                break
+
             tool_name = action.get("tool_name")
             arguments = action.get("arguments")
 
@@ -270,6 +418,39 @@ class BaselineAgent:
             decision_summary = action.get(
                 "decision_summary", ""
             )
+
+            # Shared pre-execution authorisation: allowed-tool
+            # filtering + explicit ticket authorisation. Unauthorised
+            # selections are never executed (mirrors Modes B/C).
+            try:
+                assert_tool_authorised(
+                    tool_name,
+                    result.task_specification,
+                    task
+                )
+            except ValueError:
+                result.termination_reason = (
+                    "unauthorized_tool_selection"
+                )
+                result.final_response = (
+                    "The agent selected a tool that is not "
+                    "authorised for this task. Execution was stopped "
+                    "for safety."
+                )
+                break
+
+            # Shared repeated-call guard: stop before executing an
+            # identical call more than max_identical_calls times.
+            signature = call_signature(tool_name, arguments)
+            call_counts[signature] = call_counts.get(signature, 0) + 1
+
+            if call_counts[signature] > self.max_identical_calls:
+                result.termination_reason = "repeated_tool_call"
+                result.final_response = (
+                    "The agent stopped because it was about to repeat "
+                    "the same tool call without a new action."
+                )
+                break
 
             # Execute the requested tool.
             tool_start = time.perf_counter()
@@ -305,7 +486,7 @@ class BaselineAgent:
             result.tool_latency_seconds += tool_latency
 
             result.tool_calls.append({
-                "iteration": iteration + 1,
+                "iteration": decisions,
                 "tool_name": tool_name,
                 "arguments": arguments,
                 "decision_summary": decision_summary,
