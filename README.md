@@ -210,4 +210,6 @@ successful-task analysis.
 
 ## License
 
-No license file is present; the repository is proprietary FYP work.
+Released under the [MIT License](LICENSE). You may use, modify, and
+redistribute this software with attribution; it is provided "as is",
+without warranty of any kind.

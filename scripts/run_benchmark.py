@@ -160,12 +160,23 @@ def jev_decision(
 
 
 def _tool_argument_list(task):
-    """Ordered (tool, arguments) pairs covering every expected tool."""
+    """Ordered (tool, arguments) pairs covering every expected tool.
+
+    Day 2: when the task dataset pins ``tool_arguments`` (the
+    safeguarded_v2 dataset does), those intended arguments are used
+    -- fixing the legacy hard-coded ``vpn`` service / ``medium``
+    ticket priority that made mocked multi-task runs semantically
+    wrong for non-VPN / non-medium tasks. Tasks without pinned
+    arguments keep the legacy derivation (v1 dataset unchanged).
+    """
 
     pairs = []
+    pinned = task.get("tool_arguments") or {}
 
     for tool_name in task["expected_tools"]:
-        if tool_name == "search_knowledge_base":
+        if tool_name in pinned:
+            pairs.append((tool_name, dict(pinned[tool_name])))
+        elif tool_name == "search_knowledge_base":
             pairs.append((tool_name, {"query": task["description"]}))
         elif tool_name == "check_service_status":
             service = (
@@ -208,13 +219,23 @@ def _baseline_responses(task):
 
 
 def _plan_response(task):
+    # Tier-2 exploratory tasks: the mocked planner script mirrors the
+    # task's verification semantics (required = verification.required,
+    # typically empty executed-only) instead of forcing every expected
+    # tool with valid evidence, which a safe-stop task cannot fulfil.
+    if task.get("tier") == 2:
+        required = list(
+            task.get("verification", {}).get("required_tools", [])
+        )
+    else:
+        required = list(task["expected_tools"])
     return json.dumps({
         "plan": "Execute the required tool and report the result.",
         "task_specification": {
             "objective": task["description"],
             "required_outcomes": [task["expected_outcome"]],
             "allowed_tools": list(task["expected_tools"]),
-            "required_tools": list(task["expected_tools"]),
+            "required_tools": required,
             "completion_criteria": [
                 "The required tool executed and produced valid evidence."
             ]
@@ -340,7 +361,25 @@ class BenchmarkRunner:
         escalate_before_completion=False,
         implementation_version=IMPLEMENTATION_VERSION
     ):
+        self.tasks_path = tasks_path
         self.tasks = load_tasks(tasks_path)
+        # Day 2: dataset identity stamped into safeguard_config so a
+        # record shows which dataset/version produced it. Read from
+        # the file's top-level "dataset" field when available; the
+        # file stem is the fallback (list-format datasets).
+        self.task_dataset = Path(tasks_path).stem if tasks_path else (
+            "hybrid_agent_benchmark_v1"
+        )
+        try:
+            _path = Path(tasks_path) if tasks_path else (
+                PROJECT_ROOT / "data" / "tasks.json"
+            )
+            with _path.open("r", encoding="utf-8") as _fh:
+                _raw = json.load(_fh)
+            if isinstance(_raw, dict) and _raw.get("dataset"):
+                self.task_dataset = str(_raw["dataset"])
+        except Exception:  # noqa: BLE001 — stamp is best-effort metadata
+            pass
         self.verifier = TaskVerifier()
         self.logger = logger or ExperimentLogger()
         self.execution_type = execution_type
@@ -354,6 +393,7 @@ class BenchmarkRunner:
         return json.dumps(
             {
                 "implementation_version": self.implementation_version,
+                "task_dataset": self.task_dataset,
                 "mode": mode,
                 "max_iterations_tool_budget": self.max_iterations,
                 "max_identical_calls": 2,
@@ -770,8 +810,25 @@ def main():
         help="Which mode(s) to benchmark (default: all)."
     )
     parser.add_argument(
-        "--tasks", default=None,
-        help="Path to tasks JSON (default: data/tasks.json)."
+        "--tasks", "--task-file", dest="tasks", default=None,
+        help="Path to tasks JSON (default: data/tasks.json). "
+             "Day 2 safeguarded dataset: data/tasks_safeguarded_v2.json."
+    )
+    parser.add_argument(
+        "--split", choices=["development", "heldout", "exploratory", "all"],
+        default=None,
+        help="Task split filter (Day 2 metadata 'split'). Default: "
+             "development tasks only when the dataset carries split "
+             "metadata (tasks without metadata always run) -- this "
+             "protects held-out tasks from accidental mocked/live "
+             "exposure and excludes Tier-2 exploratory tasks from "
+             "default runs. Use --split heldout/exploratory/all or "
+             "--task-ids to select other tasks explicitly."
+    )
+    parser.add_argument(
+        "--task-ids", default=None,
+        help="Comma-separated task ids (overrides --split). Explicit "
+             "selection is the caller's responsibility."
     )
     parser.add_argument(
         "--repetitions", type=int, default=1,
@@ -839,6 +896,34 @@ def main():
         max_iterations=args.max_iterations,
         escalate_before_completion=args.escalate_before_completion
     )
+
+    # Day 2 split / task-id selection. --task-ids wins when given.
+    # Otherwise: an explicit --split selects that metadata split
+    # ("all" = everything); with no --split, datasets carrying split
+    # metadata default to the development split only, while legacy
+    # datasets without metadata run in full (existing behaviour).
+    if args.task_ids:
+        wanted = [t.strip() for t in args.task_ids.split(",") if t.strip()]
+        by_id = {t["id"]: t for t in runner.tasks}
+        missing = [t for t in wanted if t not in by_id]
+        if missing:
+            print(f"ERROR: unknown task ids: {missing}")
+            sys.exit(1)
+        runner.tasks = [by_id[t] for t in wanted]
+    elif args.split == "all":
+        pass
+    elif args.split:
+        runner.tasks = [
+            t for t in runner.tasks if t.get("split") == args.split
+        ]
+    elif any("split" in t for t in runner.tasks):
+        runner.tasks = [
+            t for t in runner.tasks
+            if t.get("split", "development") == "development"
+        ]
+    if not runner.tasks:
+        print("ERROR: task selection is empty.")
+        sys.exit(1)
 
     print(
         f"Running benchmark [{execution_type}] modes={modes} "

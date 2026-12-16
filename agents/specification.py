@@ -85,6 +85,23 @@ def validate_task_specification(
     if len(allowed_tools) != len(set(allowed_tools)):
         raise ValueError("allowed_tools must not contain duplicates.")
 
+    # Day 2 explicit empty-list semantics (all modes, shared here):
+    # - allowed_tools empty AND required_tools empty: a genuinely
+    #   tool-free request (e.g. a greeting). No tool can execute
+    #   (the allowed list is empty), so a safe final response with
+    #   zero executions is the defined behaviour. Modes reach it by
+    #   different routes (B/C: ControlLoop no-tool shortcut; A:
+    #   vacuous evidence gate on `final`) but with the same outcome.
+    #   On this benchmark every headline task's independent
+    #   verification requires a tool, so such a spec can never be
+    #   *verified* successful -- agent-reported vs verified stays
+    #   separated, and the spec audit flags empty lists.
+    # - allowed_tools empty but required_tools non-empty: rejected
+    #   by the required-subset check below (planning_error, zero
+    #   tools) in every mode. Tools are required but none permitted.
+    # Empty required_tools with a non-empty allowed list remains
+    # legal (vacuous evidence gate, audited; see agents/evidence.py).
+
     if (
         not isinstance(required_tools, list)
         or not all(

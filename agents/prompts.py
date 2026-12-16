@@ -168,7 +168,9 @@ TASK SPECIFICATION REQUIREMENTS:
    - Include only tools from the available tool list.
    - Include tools that are necessary to achieve the user's objective.
    - Do not include tools merely because they might provide additional value.
-   - An empty list is acceptable if no tool execution is necessary.
+   - An empty list is acceptable only when no tool execution is
+     necessary for the objective and required_tools is also empty.
+     If any tool is required, it must appear in allowed_tools.
 
 4. completion_criteria:
    - Define observable conditions that establish whether each required

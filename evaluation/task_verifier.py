@@ -224,9 +224,41 @@ def validate_tasks(tasks: list[dict]) -> list[str]:
                     "a list of non-empty strings."
                 )
 
+        # Day 2 Tier-2 extension: response_contains_any passes when at
+        # least one listed phrase is present. When the key is present
+        # it must be a non-empty list (an empty list could never pass).
+        if "response_contains_any" in verification:
+            value = verification.get("response_contains_any")
+            if (
+                not isinstance(value, list)
+                or not value
+                or not all(isinstance(item, str) and item for item in value)
+            ):
+                problems.append(
+                    f"{label} ({task_id}): verification."
+                    "response_contains_any must be a non-empty list "
+                    "of non-empty strings when present."
+                )
+
+        # Day 2 argument-check extension: task-level tool_arguments
+        # optionally pins expected service/priority arguments. It is
+        # dataset metadata (also used by the mocked runner); tasks
+        # without it are verified exactly as before.
+        tool_arguments = task.get("tool_arguments")
+        if tool_arguments is not None:
+            if not isinstance(tool_arguments, dict) or not all(
+                isinstance(tool, str) and tool in registered
+                and isinstance(args, dict)
+                for tool, args in tool_arguments.items()
+            ):
+                problems.append(
+                    f"{label} ({task_id}): 'tool_arguments' must map "
+                    "registered tool names to argument objects."
+                )
+
         if not any(key in verification for key in (
             "required_tools", "forbidden_tools", "response_contains",
-            "response_excludes"
+            "response_excludes", "response_contains_any"
         )):
             problems.append(
                 f"{label} ({task_id}): verification block defines no "
@@ -527,5 +559,120 @@ class TaskVerifier:
                     else f"Response must not contain '{phrase}'."
                 )
             ))
+
+        # Day 2 Tier-2 extension: at least one alternative phrase must
+        # be present. An explicitly empty list can never pass.
+        if "response_contains_any" in verification:
+            alternatives = verification.get("response_contains_any") or []
+            present = [
+                phrase for phrase in alternatives
+                if isinstance(phrase, str)
+                and phrase.lower() in normalized_response
+            ]
+            checks.append(CheckResult(
+                name="response_contains_any",
+                passed=bool(present),
+                detail=(
+                    f"Response contains at least one of {alternatives!r}."
+                    if present
+                    else (
+                        "Response contains none of the accepted "
+                        f"alternatives {alternatives!r}."
+                    )
+                )
+            ))
+
+        # Day 2 argument checks (Tier-1 headline tasks only; Tier-2
+        # exploratory tasks are scored by executed-only rules plus
+        # manual coding, never by pinned arguments). When the dataset
+        # pins tool_arguments, some executed call must have produced
+        # evidence for the pinned service / ticket priority. This
+        # closes the relevance-blind gap where checking the wrong
+        # service (or a wrong-priority ticket) previously passed.
+        if task.get("tier") != 2:
+            checks.extend(self._argument_checks(task, tool_calls))
+
+        return checks
+
+    def _argument_checks(
+        self,
+        task: dict,
+        tool_calls: list[dict]
+    ) -> list[CheckResult]:
+        """Verify pinned tool arguments from task ``tool_arguments``."""
+
+        checks: list[CheckResult] = []
+        pinned = task.get("tool_arguments")
+        if not isinstance(pinned, dict):
+            return checks
+
+        def _norm(value: Any) -> str:
+            return (
+                str(value).strip().lower().replace(" ", "_")
+                if value is not None else ""
+            )
+
+        for tool_name, expected_args in pinned.items():
+            if not isinstance(expected_args, dict):
+                continue
+
+            if tool_name == "check_service_status" and (
+                "service" in expected_args
+            ):
+                expected_service = _norm(expected_args["service"])
+                matched = any(
+                    isinstance(call, dict)
+                    and call.get("tool_name") == tool_name
+                    and call.get("execution_status") == "success"
+                    and isinstance(call.get("result"), dict)
+                    and _norm(call["result"].get("service"))
+                    == expected_service
+                    for call in tool_calls
+                )
+                checks.append(CheckResult(
+                    name=(
+                        "tool_argument:"
+                        "check_service_status.service"
+                    ),
+                    passed=matched,
+                    detail=(
+                        "A service-status call checked "
+                        f"'{expected_service}'."
+                        if matched
+                        else (
+                            "No service-status call checked "
+                            f"'{expected_service}'."
+                        )
+                    )
+                ))
+
+            if tool_name == "create_support_ticket" and (
+                "priority" in expected_args
+            ):
+                expected_priority = _norm(expected_args["priority"])
+                matched = any(
+                    isinstance(call, dict)
+                    and call.get("tool_name") == tool_name
+                    and call.get("execution_status") == "success"
+                    and isinstance(call.get("result"), dict)
+                    and _norm(call["result"].get("priority"))
+                    == expected_priority
+                    for call in tool_calls
+                )
+                checks.append(CheckResult(
+                    name=(
+                        "tool_argument:create_support_ticket.priority"
+                    ),
+                    passed=matched,
+                    detail=(
+                        "A ticket was created with priority "
+                        f"'{expected_priority}'."
+                        if matched
+                        else (
+                            "No ticket was created with priority "
+                            f"'{expected_priority}'."
+                        )
+                    )
+                ))
 
         return checks

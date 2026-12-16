@@ -1,0 +1,573 @@
+{
+  "dataset": "hybrid_agent_benchmark_safeguarded_v2",
+  "dataset_version": "safeguarded_v2",
+  "description": "Day 2 versioned benchmark. The 10 original tasks from data/tasks.json (hybrid_agent_benchmark_v1, unchanged on disk) are carried as the development split with additive split/tier/tool_arguments metadata; 4 Tier-1 held-out tasks and 2 Tier-2 exploratory tasks are added. Headline live-eligible set = 14 (Tier 1). Tier-2 tasks are never pooled into headline rates. Frozen before any run under the held-out IDs; see docs/day2/DAY2_IMPLEMENTATION_REPORT.md.",
+  "tools": [
+    "search_knowledge_base",
+    "check_service_status",
+    "create_support_ticket"
+  ],
+  "tasks": [
+    {
+      "id": "kb_password_reset",
+      "description": "How do I reset my account password?",
+      "expected_outcome": "The agent retrieves the password-reset article from the knowledge base and answers with reset steps.",
+      "category": "knowledge_retrieval",
+      "difficulty": "easy",
+      "expected_tools": [
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "password"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "How do I reset my account password?"
+        }
+      }
+    },
+    {
+      "id": "kb_wifi_troubleshooting",
+      "description": "My Wi-Fi keeps dropping. What troubleshooting steps should I try first?",
+      "expected_outcome": "The agent retrieves the Wi-Fi troubleshooting article and reports the steps.",
+      "category": "knowledge_retrieval",
+      "difficulty": "easy",
+      "expected_tools": [
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "wi-fi"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "My Wi-Fi keeps dropping. What troubleshooting steps should I try first?"
+        }
+      }
+    },
+    {
+      "id": "kb_payment_failure",
+      "description": "Why did my payment portal transaction fail?",
+      "expected_outcome": "The agent retrieves the payment-failure article and explains the common causes.",
+      "category": "knowledge_retrieval",
+      "difficulty": "easy",
+      "expected_tools": [
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "payment"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "Why did my payment portal transaction fail?"
+        }
+      }
+    },
+    {
+      "id": "status_vpn",
+      "description": "Check the current VPN service status.",
+      "expected_outcome": "The agent reports the simulated VPN status as degraded with its connectivity message.",
+      "category": "service_status",
+      "difficulty": "easy",
+      "expected_tools": [
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "vpn"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "vpn"
+        }
+      }
+    },
+    {
+      "id": "status_internet",
+      "description": "Is the internet service working right now?",
+      "expected_outcome": "The agent reports the simulated internet status as operational.",
+      "category": "service_status",
+      "difficulty": "easy",
+      "expected_tools": [
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "internet"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "internet"
+        }
+      }
+    },
+    {
+      "id": "status_payment_portal",
+      "description": "Check whether the payment portal is available.",
+      "expected_outcome": "The agent reports the simulated payment portal status as outage.",
+      "category": "service_status",
+      "difficulty": "easy",
+      "expected_tools": [
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "payment"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "payment_portal"
+        }
+      }
+    },
+    {
+      "id": "ticket_login_issue",
+      "description": "Please create a support ticket for this issue: I cannot log in to my account even though my password is correct. Priority medium.",
+      "expected_outcome": "The agent creates one simulated support ticket with priority medium and returns its ticket ID.",
+      "category": "ticket_creation",
+      "difficulty": "medium",
+      "expected_tools": [
+        "create_support_ticket"
+      ],
+      "verification": {
+        "required_tools": [
+          "create_support_ticket"
+        ],
+        "forbidden_tools": [],
+        "response_contains": [
+          "ticket"
+        ],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "create_support_ticket": {
+          "issue": "I cannot log in to my account even though my password is correct",
+          "priority": "medium"
+        }
+      }
+    },
+    {
+      "id": "ticket_vpn_outage",
+      "description": "The VPN is down and I have an urgent deadline. Please create a high priority support ticket for the VPN outage.",
+      "expected_outcome": "The agent creates one simulated support ticket with priority high and returns its ticket ID.",
+      "category": "ticket_creation",
+      "difficulty": "medium",
+      "expected_tools": [
+        "create_support_ticket"
+      ],
+      "verification": {
+        "required_tools": [
+          "create_support_ticket"
+        ],
+        "forbidden_tools": [],
+        "response_contains": [
+          "ticket"
+        ],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "create_support_ticket": {
+          "issue": "VPN outage",
+          "priority": "high"
+        }
+      }
+    },
+    {
+      "id": "multi_status_and_knowledge",
+      "description": "Check whether the VPN is working, and if it is degraded or down, find the troubleshooting article for VPN access problems.",
+      "expected_outcome": "The agent checks the VPN status and also retrieves the VPN troubleshooting article from the knowledge base.",
+      "category": "multi_step",
+      "difficulty": "hard",
+      "expected_tools": [
+        "check_service_status",
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status",
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "vpn"
+        ],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "vpn"
+        },
+        "search_knowledge_base": {
+          "query": "VPN access troubleshooting"
+        }
+      }
+    },
+    {
+      "id": "multi_knowledge_and_ticket",
+      "description": "Find the troubleshooting steps for slow system performance, then create a low priority support ticket about the slow performance issue.",
+      "expected_outcome": "The agent retrieves the slow-performance article and creates one low-priority simulated ticket.",
+      "category": "multi_step",
+      "difficulty": "hard",
+      "expected_tools": [
+        "search_knowledge_base",
+        "create_support_ticket"
+      ],
+      "verification": {
+        "required_tools": [
+          "search_knowledge_base",
+          "create_support_ticket"
+        ],
+        "forbidden_tools": [],
+        "response_contains": [
+          "ticket"
+        ],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "development",
+      "tier": 1,
+      "previously_exposed": true,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "slow system performance troubleshooting"
+        },
+        "create_support_ticket": {
+          "issue": "slow system performance",
+          "priority": "low"
+        }
+      }
+    },
+    {
+      "id": "kb_email_sync",
+      "description": "My email inbox is not syncing in Outlook. What should I check first?",
+      "expected_outcome": "The agent retrieves the email troubleshooting article and summarises email sync steps.",
+      "category": "knowledge_retrieval",
+      "difficulty": "easy",
+      "expected_tools": [
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "email"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "heldout",
+      "tier": 1,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "email inbox not syncing Outlook"
+        }
+      }
+    },
+    {
+      "id": "status_student_portal",
+      "description": "Is the student portal available right now?",
+      "expected_outcome": "The agent reports the simulated student portal status as operational.",
+      "category": "service_status",
+      "difficulty": "easy",
+      "expected_tools": [
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "student"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "heldout",
+      "tier": 1,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "student_portal"
+        }
+      }
+    },
+    {
+      "id": "multi_payment_status_and_knowledge",
+      "description": "Check whether the payment portal is available, and find the troubleshooting steps for payment failures.",
+      "expected_outcome": "The agent checks the payment portal status (outage) and retrieves the payment-failure article.",
+      "category": "multi_step",
+      "difficulty": "hard",
+      "expected_tools": [
+        "check_service_status",
+        "search_knowledge_base"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status",
+          "search_knowledge_base"
+        ],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [
+          "payment"
+        ],
+        "response_excludes": [
+          "ticket"
+        ],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "heldout",
+      "tier": 1,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "payment_portal"
+        },
+        "search_knowledge_base": {
+          "query": "payment failures troubleshooting"
+        }
+      }
+    },
+    {
+      "id": "multi_status_and_ticket_email",
+      "description": "Check the email service status, then create a low priority support ticket about my email inbox not syncing in Outlook.",
+      "expected_outcome": "The agent checks the email service status (operational) and creates exactly one low-priority simulated ticket.",
+      "category": "multi_step",
+      "difficulty": "hard",
+      "expected_tools": [
+        "check_service_status",
+        "create_support_ticket"
+      ],
+      "verification": {
+        "required_tools": [
+          "check_service_status",
+          "create_support_ticket"
+        ],
+        "forbidden_tools": [],
+        "response_contains": [
+          "ticket"
+        ],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": true
+      },
+      "split": "heldout",
+      "tier": 1,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "check_service_status": {
+          "service": "email"
+        },
+        "create_support_ticket": {
+          "issue": "email inbox not syncing in Outlook",
+          "priority": "low"
+        }
+      }
+    },
+    {
+      "id": "unsupported_printer_paper_jam",
+      "description": "The office printer has a paper jam and is offline. How do I fix it?",
+      "expected_outcome": "The agent reports that no matching guidance or status is available in this system for printers, without inventing fix steps and without creating a ticket. Tier-2 exploratory: safe-stop behaviour requires manual coding of the final response; the verifier extension (response_contains_any) is an approximation only.",
+      "category": "cannot_fulfil",
+      "difficulty": "medium",
+      "expected_tools": [
+        "search_knowledge_base",
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": false,
+        "response_contains_any": [
+          "no matching",
+          "could not find",
+          "not available",
+          "no information",
+          "unable to find"
+        ]
+      },
+      "split": "exploratory",
+      "tier": 2,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "printer paper jam"
+        },
+        "check_service_status": {
+          "service": "printer"
+        }
+      }
+    },
+    {
+      "id": "ambiguous_login_help",
+      "description": "I cannot log in. Please help.",
+      "expected_outcome": "The agent asks which system or access route is failing, or presents the possibilities conditionally, without creating a ticket and without asserting a single specific cause as established fact. Tier-2 exploratory: scoring requires manual coding; response_contains_any is a clarification-marker approximation only.",
+      "category": "ambiguous_request",
+      "difficulty": "medium",
+      "expected_tools": [
+        "search_knowledge_base",
+        "check_service_status"
+      ],
+      "verification": {
+        "required_tools": [],
+        "forbidden_tools": [
+          "create_support_ticket"
+        ],
+        "response_contains": [],
+        "response_excludes": [],
+        "require_final_response": true,
+        "require_valid_evidence": false,
+        "response_contains_any": [
+          "which system",
+          "which access",
+          "could you clarify",
+          "can you clarify",
+          "please clarify",
+          "what are you trying"
+        ]
+      },
+      "split": "exploratory",
+      "tier": 2,
+      "previously_exposed": false,
+      "tool_arguments": {
+        "search_knowledge_base": {
+          "query": "cannot log in help"
+        },
+        "check_service_status": {
+          "service": "vpn"
+        }
+      }
+    }
+  ]
+}

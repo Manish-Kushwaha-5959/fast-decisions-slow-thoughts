@@ -306,7 +306,15 @@ class ControlLoop:
                 # this iteration. True = evaluated (pre-completion or post-completion
                 # block entered); False/None = not evaluated. Added in Session 6
                 # for unambiguous post-hoc analysis.
-                "escalation_evaluated": None
+                "escalation_evaluated": None,
+                # Day 2 recording fix: every escalation event of this
+                # iteration, in firing order. The scalar fields above
+                # keep the last event for backward compatibility; this
+                # list preserves BOTH events when the completion and
+                # tool-selection paths fire in the same iteration (they
+                # previously overwrote each other). Metrics count from
+                # this list when non-empty.
+                "escalations": []
             })
 
             # The tool Jev selected, possibly replaced by an advisory
@@ -369,6 +377,16 @@ class ControlLoop:
                         # first (completion, loop, iteration limit).
                         "escalated_tool_executed": False
                     })
+                    result.decision_history[-1]["escalations"].append({
+                        "decision_type": "tool_selection",
+                        "escalation_reason": outcome.reason,
+                        "groq_recommendation": (
+                            outcome.recommendation or None
+                        ),
+                        "final_decision": outcome.final_decision,
+                        "escalation_succeeded": outcome.succeeded,
+                        "escalated_tool_executed": False,
+                    })
 
             state["progress_history"].append({
                 "iteration": iteration + 1,
@@ -423,6 +441,12 @@ class ControlLoop:
             # keeps final authority and the evidence gate can never
             # be bypassed by a Groq recommendation.
             if self.escalation_agent is not None:
+                # Day 2 recording fix: the completion-path eligibility
+                # check is now also recorded (it never set the flag
+                # before, so the field meant tool-path-only).
+                result.decision_history[-1][
+                    "escalation_evaluated"
+                ] = True
                 should_escalate, _ = (
                     self.escalation_agent.completion_required(
                         completion_probability
@@ -463,6 +487,16 @@ class ControlLoop:
                         ),
                         "final_decision": completion_accepted,
                         "escalation_succeeded": outcome.succeeded
+                    })
+                    result.decision_history[-1]["escalations"].append({
+                        "decision_type": "task_completion",
+                        "escalation_reason": outcome.reason,
+                        "groq_recommendation": (
+                            outcome.recommendation or None
+                        ),
+                        "final_decision": completion_accepted,
+                        "escalation_succeeded": outcome.succeeded,
+                        "escalated_tool_executed": None,
                     })
 
                     if completion_accepted:
@@ -563,6 +597,32 @@ class ControlLoop:
                         # flag handled at tool execution point.
                         "escalated_tool_executed": False
                     })
+                    result.decision_history[-1]["escalations"].append({
+                        "decision_type": "tool_selection",
+                        "escalation_reason": outcome.reason,
+                        "groq_recommendation": (
+                            outcome.recommendation or None
+                        ),
+                        "final_decision": outcome.final_decision,
+                        "escalation_succeeded": outcome.succeeded,
+                        "escalated_tool_executed": False,
+                    })
+
+            # Day 2 defence in depth: re-check the (possibly
+            # escalation-replaced) selection against the authorised
+            # tools before execution, mirroring the pre-escalation
+            # check above, instead of trusting only EscalationAgent's
+            # internal validation for the post-completion path.
+            if selected_tool not in available_tools:
+                result.termination_reason = (
+                    "unauthorized_jev_tool_selection"
+                )
+                result.final_response = (
+                    "The control system selected a tool that is not "
+                    "authorised for this task. Execution was stopped "
+                    "for safety."
+                )
+                break
 
             tool_definition = self.registry.get_tool(selected_tool)
 
@@ -673,12 +733,16 @@ class ControlLoop:
 
             # If a tool-selection escalation happened this iteration,
             # mark the advisory recommendation as executed (advisory-and-used).
-            if (
-                result.decision_history
-                and result.decision_history[-1].get("decision_type") == "tool_selection"
-                and result.decision_history[-1].get("escalated") is True
-            ):
-                result.decision_history[-1]["escalated_tool_executed"] = True
+            if result.decision_history:
+                _latest = result.decision_history[-1]
+                for _event in _latest.get("escalations", []):
+                    if _event.get("decision_type") == "tool_selection":
+                        _event["escalated_tool_executed"] = True
+                if (
+                    _latest.get("decision_type") == "tool_selection"
+                    and _latest.get("escalated") is True
+                ):
+                    _latest["escalated_tool_executed"] = True
 
         else:
             result.termination_reason = "maximum_iterations_reached"

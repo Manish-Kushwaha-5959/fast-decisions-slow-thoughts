@@ -602,7 +602,10 @@ class TestMetrics:
 
         assert summary.escalation_count == 3
         assert summary.tool_selection_escalations == 3
-        assert summary.escalation_frequency == pytest.approx(3 / 2)
+        # Day 2: frequency is events / total_iterations (3 events /
+        # (2 runs x 2 iterations)); the former per-run overwrite was
+        # removed deliberately (see evaluation/metrics.py).
+        assert summary.escalation_frequency == pytest.approx(3 / 4)
 
     def test_summarize_latency_aggregates(self):
         runs = [

@@ -194,10 +194,21 @@ def extract_run_metrics(execution: dict) -> dict:
         and call.get("execution_status") == "error"
     )
 
-    escalations = [
-        entry for entry in decision_history
-        if isinstance(entry, dict) and entry.get("escalated") is True
-    ]
+    # Day 2 recording fix: when an entry carries the per-event
+    # ``escalations`` list (both paths firing in one iteration), count
+    # every event; otherwise fall back to the legacy scalar fields so
+    # historical records count exactly as before.
+    escalations = []
+    for entry in decision_history:
+        if not isinstance(entry, dict):
+            continue
+        events = entry.get("escalations")
+        if isinstance(events, list) and events:
+            escalations.extend(
+                event for event in events if isinstance(event, dict)
+            )
+        elif entry.get("escalated") is True:
+            escalations.append(entry)
 
     tool_selection_escalations = sum(
         1 for entry in escalations
@@ -420,9 +431,9 @@ def summarize_runs(runs: list[dict], mode: str) -> MetricSummary:
         if summary.run_count else None
     )
 
-    if summary.run_count and summary.escalation_count is not None:
-        summary.escalation_frequency = (
-            summary.escalation_count / summary.run_count
-        )
+    # Day 2: the per-iteration frequency computed above
+    # (events / total_iterations) is final. The former overwrite with
+    # events / run_count silently changed the definition; the summary
+    # test was updated deliberately to the per-iteration definition.
 
     return summary

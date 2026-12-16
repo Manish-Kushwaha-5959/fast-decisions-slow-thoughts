@@ -51,6 +51,23 @@ DEFAULT_TASK_IDS = [
     "multi_knowledge_and_ticket",
 ]
 
+# Day 2 frozen splits (docs/day2/DAY2_TASK_DESIGN.md). Held-out tasks
+# must be frozen in the dataset before any run under their real IDs;
+# running them even once (mocked or live) downgrades them to
+# development tasks. Exploratory Tier-2 tasks are reported separately
+# and never pooled into headline rates.
+HELDOUT_TASK_IDS = [
+    "kb_email_sync",
+    "status_student_portal",
+    "multi_payment_status_and_knowledge",
+    "multi_status_and_ticket_email",
+]
+EXPLORATORY_TASK_IDS = [
+    "unsupported_printer_paper_jam",
+    "ambiguous_login_help",
+]
+DEFAULT_TASK_FILE = "data/tasks_safeguarded_v2.json"
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -67,6 +84,21 @@ def main():
     parser.add_argument(
         "--task-ids", default=None,
         help="Comma-separated task ids overriding the representative set."
+    )
+    parser.add_argument(
+        "--task-file", default=DEFAULT_TASK_FILE,
+        help="Task dataset JSON (Day 2 default: "
+             "data/tasks_safeguarded_v2.json; the original "
+             "data/tasks.json remains available)."
+    )
+    parser.add_argument(
+        "--split", choices=["development", "heldout", "exploratory", "all"],
+        default="development",
+        help="Day 2 split selection. development = historical "
+             "representative slice of --tasks (default 5); heldout = "
+             "the 4 frozen Tier-1 tasks; exploratory = the 2 Tier-2 "
+             "tasks; all = every task in the dataset. The hard "
+             "--max-live-runs budget guard applies in all cases."
     )
     parser.add_argument(
         "--max-iterations", type=int, default=5,
@@ -101,7 +133,18 @@ def main():
         print("Re-run with --yes to confirm. Aborting.")
         return 1
 
-    all_tasks = load_tasks(None)
+    task_path = Path(args.task_file)
+    if not task_path.is_absolute():
+        task_path = PROJECT_ROOT / task_path
+    all_tasks = load_tasks(task_path)
+    task_dataset = task_path.stem
+    try:
+        with task_path.open("r", encoding="utf-8") as fh:
+            _raw = json.load(fh)
+        if isinstance(_raw, dict) and _raw.get("dataset"):
+            task_dataset = str(_raw["dataset"])
+    except Exception:  # noqa: BLE001 — stamp is best-effort metadata
+        pass
     by_id = {t["id"]: t for t in all_tasks}
     if args.task_ids:
         task_ids = [t.strip() for t in args.task_ids.split(",") if t.strip()]
@@ -109,12 +152,19 @@ def main():
         if missing:
             print(f"ERROR: unknown task ids: {missing}")
             return 1
-    else:
+    elif args.split == "heldout":
+        task_ids = list(HELDOUT_TASK_IDS)
+    elif args.split == "exploratory":
+        task_ids = list(EXPLORATORY_TASK_IDS)
+    elif args.split == "all":
+        task_ids = [t["id"] for t in all_tasks]
+    else:  # development: historical representative slice
         task_ids = DEFAULT_TASK_IDS[:args.tasks]
-        unknown = [t for t in task_ids if t not in by_id]
-        if unknown:
-            print(f"ERROR: unknown default task ids: {unknown}")
-            return 1
+    unknown = [t for t in task_ids if t not in by_id]
+    if unknown:
+        print(f"ERROR: unknown task ids for split '{args.split}': "
+              f"{unknown}")
+        return 1
 
     tasks = [by_id[tid] for tid in task_ids]
     modes = ["A", "B", "C"]
@@ -211,6 +261,10 @@ def main():
                 implementation_version=IMPLEMENTATION_VERSION,
                 safeguard_config=json.dumps({
                     "implementation_version": IMPLEMENTATION_VERSION,
+                    "task_dataset": task_dataset,
+                    "task_split": (
+                        args.split if not args.task_ids else "explicit"
+                    ),
                     "mode": mode,
                     "max_iterations_tool_budget": args.max_iterations,
                     "max_identical_calls": 2,
